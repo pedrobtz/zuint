@@ -82,6 +82,13 @@ the exact mean. For the exact answer use \code{sum()} and divide in integers,
 for example \code{sum(x) \%/\% length(x)} with \code{sum(x) \%\% length(x)} for the
 remainder. \code{x / 1L} and \code{x ^ 0.5} are double too.
 
+The \code{Math} functions that return a new quantity, such as \code{sqrt()},
+\code{exp()}, \code{log()}, the trigonometric functions and \code{gamma()}, compute in
+double too, and like \code{/}, \code{^} and \code{mean()} they do not warn when the input
+rounds to a double. \code{abs()}, \code{sign()}, \code{floor()}, \code{ceiling()}, \code{trunc()},
+\code{round()}, \code{signif()} and the cumulative functions keep the type and are
+exact. Only \code{as.double()} warns, because it claims the same value.
+
 int128 and uint128 have no common type, nor do int64 and uint128, so
 mixing them in arithmetic or \code{c()} is an error of class
 \code{zuint_incompatible_error}. No fixed-width type holds both ranges (int128

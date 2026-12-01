@@ -31,8 +31,9 @@ Warnings:
 \item \code{zuint_cast_warning}: values that could not be represented became \code{NA}.
 \item \code{zuint_overflow_warning}: a result out of range became \code{NA}.
 \item \code{zuint_precision_warning}: an explicit conversion
-to double (\code{as.double()}) rounded. \code{mean()} and \code{median()} round once
-and do not warn.
+to double (\code{as.double()}, \code{as.numeric()}) rounded. Functions that
+compute a new quantity in double, \code{/}, \code{^}, \code{mean()}, \code{median()} and
+\code{Math} functions such as \code{sqrt()} and \code{log()}, round without warning.
 \item \code{zuint_double_warning}: a double was computed in double, under
 \code{options(zuint.double = "allow")}.
 \item \code{zuint_recycling_warning}: operand lengths are not multiples.

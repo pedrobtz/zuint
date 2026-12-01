@@ -79,6 +79,12 @@ raw bits. zuint vectors do not form matrices, and the functions that
 dispatch refuse them with a \code{zuint_unsupported_error}: \code{\%*\%},
 \code{\link[base:crossprod]{base::crossprod()}} and \code{\link[base:tcrossprod]{base::tcrossprod()}} (the last two from R 4.4.0),
 \code{\link[=cbind]{cbind()}}, \code{\link[=rbind]{rbind()}}, \code{\link[=as.matrix]{as.matrix()}}, \code{\link[=aperm]{aperm()}} and \code{\link[=scale]{scale()}}.
+\item \code{\link[=as.vector]{as.vector()}} with its default mode \code{"any"}, which \code{matrix()} and
+\code{array()} call, and with mode \code{"list"} returns the raw bits, as before.
+The modes that name a conversion take its method: \code{"character"} is
+\code{\link[=as.character]{as.character()}}, \code{"double"} and \code{"numeric"} are \code{\link[=as.double]{as.double()}}, with its
+precision warning, and \code{"integer"} and \code{"logical"} are \code{\link[=as.integer]{as.integer()}} and
+\code{\link[=as.logical]{as.logical()}}. Any other mode is a \code{zuint_unsupported_error} (#140).
 \item \code{\link[base:match]{base::match()}}, \code{\%in\%}, \code{\link[base:table]{base::table()}}, \code{\link[=merge]{merge()}} and the set functions
 compare a bare double as text: see \code{\link[=zu_match]{zu_match()}}.
 \item \code{\link[=cut]{cut()}} has a method: see \link{zu_cut}.

@@ -25,8 +25,9 @@
 #' * `zuint_cast_warning`: values that could not be represented became `NA`.
 #' * `zuint_overflow_warning`: a result out of range became `NA`.
 #' * `zuint_precision_warning`: an explicit conversion
-#'   to double (`as.double()`) rounded. `mean()` and `median()` round once
-#'   and do not warn.
+#'   to double (`as.double()`, `as.numeric()`) rounded. Functions that
+#'   compute a new quantity in double, `/`, `^`, `mean()`, `median()` and
+#'   `Math` functions such as `sqrt()` and `log()`, round without warning.
 #' * `zuint_double_warning`: a double was computed in double, under
 #'   `options(zuint.double = "allow")`.
 #' * `zuint_recycling_warning`: operand lengths are not multiples.

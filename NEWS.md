@@ -1,5 +1,17 @@
 # zuint 0.0.0.9000
 
+* `as.vector()` has a method for every zuint class and `decimal128` that
+  dispatches on `mode` (#140). `as.vector(x, "character")` is the exact
+  text, `"double"` and `"numeric"` are `as.double()` with its precision
+  warning, and `"integer"` and `"logical"` the `as.integer()` and
+  `as.logical()` methods; they had read the raw bits. The modes `"any"` and
+  `"list"` are unchanged, so `matrix()` and `array()` still return the raw
+  bits, and any other mode is a `zuint_unsupported_error`.
+* `sqrt()`, `exp()`, `log()`, the trigonometric functions, `gamma()` and the
+  other `Math` functions that compute in double no longer raise a
+  `zuint_precision_warning` when the input does not fit a double exactly,
+  as `/`, `^` and `mean()` do not (#175). `as.double()` and `as.numeric()`
+  still warn.
 * A zuint prototype in zuarrow's `to =` now always gives its type, or a
   condition, for a column of any format (#167). `to = int128()` on an
   `int64` column had returned `int64`, and `to = uint128()` on a decimal or

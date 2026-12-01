@@ -315,6 +315,66 @@ test_that("quantile and matrices are unsupported rather than computed on bits (#
   expect_error(scale(uint64(1:2)), class = "zuint_unsupported_error")
 })
 
+test_that("as.vector() converts by mode as the direct methods do (#140)", {
+  direct <- list(
+    character = as.character,
+    double = as.double,
+    numeric = as.double,
+    integer = as.integer,
+    logical = as.logical
+  )
+  for (type in zu_vector_types) {
+    first <- if (type %in% c("uint64", "uint128")) "5" else "-5"
+    x <- zu_ctor(type)(c(a = first, b = "9007199254740993", c = NA, d = "0"))
+    for (mode in names(direct)) {
+      expect_identical(
+        suppressWarnings(as.vector(x, mode)),
+        suppressWarnings(direct[[mode]](x)),
+        label = paste(type, mode)
+      )
+    }
+    # the conversion warns as the direct method does
+    expect_warning(as.vector(x, "integer"), class = "zuint_cast_warning")
+    if (type != "decimal128") {
+      expect_warning(as.vector(x, "double"), class = "zuint_precision_warning")
+      expect_warning(as.vector(x, "numeric"), class = "zuint_precision_warning")
+    }
+    for (mode in c(
+      "complex",
+      "raw",
+      "symbol",
+      "name",
+      "expression",
+      "pairlist"
+    )) {
+      expect_error(
+        as.vector(x, mode),
+        class = "zuint_unsupported_error",
+        label = paste(type, mode)
+      )
+    }
+  }
+})
+
+test_that("as.vector() with mode any or list, and matrix() and array(), keep the payload (#140)", {
+  for (type in zu_vector_types) {
+    x <- zu_ctor(type)(c(a = "5", b = "9007199254740993", c = NA))
+    payload <- x
+    attributes(payload) <- NULL
+    expect_identical(as.vector(x), payload, label = type)
+    expect_identical(as.vector(x, "any"), payload, label = type)
+    expect_identical(
+      as.vector(x, "list"),
+      stats::setNames(as.list(payload), names(x)),
+      label = type
+    )
+    expect_identical(matrix(x), matrix(payload), label = type)
+    expect_identical(matrix(x, 1), matrix(payload, 1), label = type)
+    expect_identical(array(x, c(3, 1)), array(payload, c(3, 1)), label = type)
+    expect_identical(methods::as(x, "vector"), payload, label = type)
+  }
+})
+
 test_that("a zuint vector used as an index is read as a number (#30)", {
   x <- int64(c(10, 20, 30))
   expect_identical(x[int64(2)], int64(20))

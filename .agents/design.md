@@ -505,7 +505,12 @@ Subclassing `integer64` has two consequences the implementation must handle:
     not dispatch on it: `letters[int64(2)]`, `rep(1, int64(3))`,
     `rep_len()`, `seq_len()`, `numeric()`, `vector()` (use `as.integer()`); #153 converts a count only where the function
     dispatches on the zuint argument (`rep(x, times)`);
-  - `matrix()`, `array()`, `outer()` and `diag()`;
+  - `matrix()`, `array()`, `outer()` and `diag()`, and `as.vector()` with
+    mode `"any"` (what `matrix()` and `array()` call) or `"list"`. Decided
+    2026-12-01 (#140): `as.vector()` has a method that dispatches on `mode`;
+    `"character"`, `"double"`/`"numeric"`, `"integer"` and `"logical"` take
+    the `as.character()`, `as.double()`, `as.integer()` and `as.logical()`
+    methods, and any other mode is a `zuint_unsupported_error`;
   - `match()`, `%in%`, `table()`, `merge()` and the set functions of a zuint
     vector against a bare double or logical (§7);
   - row growth of data frames and data.table's fills (§9).
@@ -667,6 +672,12 @@ The same table backs `vec_ptype2`/`vec_cast` when vctrs is installed, and
 | `diff`, `rev`, `rep`, `seq_zu()` | exact |
 | `quantile` | exact order statistics; type-7 interpolation returns double |
 | `cut` | decided 2026-11-28 (#165): compares each value with the breaks exactly (`x > b`, never through double), so values beyond 2^53 land in their interval; breaks are zuint or numbers in any order; the labels write the breaks in full, so `dig.lab` is accepted and unused. A single number of intervals (a fractional step) is a `zuint_unsupported_error`; `NA` or repeated breaks, or the wrong number of labels, a `zuint_type_error` |
+
+Decided 2026-12-01 (#175): the `Math` functions that return a new
+quantity as a double (`sqrt()`, `exp()`, `log()`, the trigonometric and
+gamma functions) do not warn when the input rounds, as `/`, `^` and `mean()`
+do not; `as.double()` keeps its `zuint_precision_warning` because it claims
+the same value.
 
 Decisions of 2026-11-28 (#159, #163):
 

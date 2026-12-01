@@ -87,9 +87,10 @@ zu_math <- function(x, ...) {
       names(out) <- names(x)
       zu_new(out, code)
     },
-    # everything else is a real function: compute it on the doubles
+    # everything else is a real function: compute it on the doubles, with
+    # no precision warning, as / and mean() do (#175)
     {
-      out <- do.call(.Generic, list(zu_as_double(x), ...))
+      out <- do.call(.Generic, list(zu_dbl_quiet(x), ...))
       names(out) <- names(x)
       out
     }
@@ -379,6 +380,13 @@ zu_compare <- function(op, x, y, call) {
 #' the exact mean. For the exact answer use `sum()` and divide in integers,
 #' for example `sum(x) %/% length(x)` with `sum(x) %% length(x)` for the
 #' remainder. `x / 1L` and `x ^ 0.5` are double too.
+#'
+#' The `Math` functions that return a new quantity, such as `sqrt()`,
+#' `exp()`, `log()`, the trigonometric functions and `gamma()`, compute in
+#' double too, and like `/`, `^` and `mean()` they do not warn when the input
+#' rounds to a double. `abs()`, `sign()`, `floor()`, `ceiling()`, `trunc()`,
+#' `round()`, `signif()` and the cumulative functions keep the type and are
+#' exact. Only `as.double()` warns, because it claims the same value.
 #'
 #' int128 and uint128 have no common type, nor do int64 and uint128, so
 #' mixing them in arithmetic or `c()` is an error of class
