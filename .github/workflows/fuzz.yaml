@@ -3,7 +3,8 @@
 # fixed-point core (src/zu_fixed.c, design 2.2), each against a reference
 # written from its spec in tools/fuzz/harness.c (#93). R's headers only: embed-r is there for
 # `R CMD config --cppflags`, since zu_wide.h includes R.h; nothing calls R.
-# zufast's headers come through github-packages until it is on CRAN.
+# zufast's headers come through github-packages, at its 0.1.1 tag, the CRAN
+# release that LinkingTo requires.
 #
 # Seeds and dictionary: tools/fuzz/corpus and tools/fuzz/zuint.dict. The
 # corpus holds metadata at 4095, 4096 and 4097 entries, at least 32 KB, so
@@ -38,7 +39,7 @@ jobs:
         -g -O1 -fno-omit-frame-pointer -Isrc
         -I.github-packages/zufast/inst/include
       embed-r: true
-      github-packages: pedrobtz/zufast
+      github-packages: pedrobtz/zufast@0.1.1
       seed-corpus: tools/fuzz/corpus
       dictionary: tools/fuzz/zuint.dict
       libfuzzer-args: -max_len=65536 -timeout=10

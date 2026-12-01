@@ -12,7 +12,7 @@
 # so $MULL_CC's -O0 -g stands; the Makefile compiles each source on its
 # own, as Mull requires. The runner has no R: the build installs R's
 # headers (zu_wide.h includes R.h, though nothing here calls R) and clones
-# zufast for its headers.
+# zufast at its 0.1.1 tag, the CRAN release, for its headers.
 on:
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ jobs:
     with:
       build: >-
         sudo apt-get install -y -q r-base-dev &&
-        git clone --depth 1 https://github.com/pedrobtz/zufast /tmp/zufast &&
+        git clone --depth 1 --branch 0.1.1 https://github.com/pedrobtz/zufast /tmp/zufast &&
         make -C tools/fuzz driver CC="$MULL_CC" CFLAGS=
         ZUFAST_INCLUDE=/tmp/zufast/inst/include
       tests: tools/fuzz/driver

@@ -59,15 +59,15 @@ through `Remotes:`). zugodb's engine and R package (libzugodb#55,
 zugodb#72) are to use the fixed-point C table (#88) once zuint is on
 CRAN.
 
-zuint itself waits on two siblings, so both must be on CRAN before zuint is
-submitted:
+zuint itself depends on two siblings, both of which must be on CRAN before
+zuint is submitted:
 
-- **zufast**, for the 128-bit primitives in its `wide.h` header.
-  `DESCRIPTION` has `LinkingTo: zufast (>= 0.1.0.9000)`. When zufast 0.1.1
-  is released, raise it to `>= 0.1.1` and drop it from `Remotes:` in the
-  same commit.
-- **zuarrow**, in Suggests, for the Arrow bridge. Drop it from `Remotes:`
-  once it is on CRAN.
+- **zufast**, for the 128-bit primitives in its `wide.h` header:
+  `LinkingTo: zufast (>= 0.1.1)`, on CRAN since 2026-12. The workflows
+  that build without R (`fixed.yaml`, `fuzz.yaml`, `mutation.yaml`) take
+  its headers from the `0.1.1` tag; move them with the bound.
+- **zuarrow**, in Suggests, for the Arrow bridge. It is the last entry in
+  `Remotes:`; drop it, and the field, once zuarrow is on CRAN.
 
 CRAN rejects a `Remotes:` field, so removing it is part of entering
 `Pre-flight`.
@@ -470,8 +470,7 @@ The shared workflows this package calls:
   `cran-special.yml` and `vendor.yml`. A second `sanitizers.yml` call,
   `sanitizers-no-int128`, runs UBSan and ASan over zufast's portable
   fallback (`ZUINT_CPPFLAGS`, as `R-CMD-check.yaml`'s `no-int128`), in the
-  full profile only. Until zufast 0.1.1 is on CRAN, `rchk.yml` installs it
-  through `github-packages`, because the rchk image ignores `Remotes:`.
+  full profile only.
 - `coverage.yaml`: `coverage.yml`, pinned to a commit, with its badge on
   `gh-pages` because `main` takes no direct pushes.
 - `pkgdown.yaml`: `pkgdown.yml`, which keeps `CLAUDE.md` off the site.

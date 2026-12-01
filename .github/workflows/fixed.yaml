@@ -8,8 +8,9 @@
 #   - threads through the table against one thread, under ThreadSanitizer;
 #   - all of it again with zufast's portable fallback (ZUF_NO_INT128).
 #
-# Under ASan and UBSan throughout. One job, so one runner. zufast's headers
-# come from a clone until zufast 0.1.1 is on CRAN.
+# Under ASan and UBSan throughout. One job, so one runner. The runner has
+# no R, so zufast's headers come from a clone of its 0.1.1 tag, the CRAN
+# release that LinkingTo requires.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -52,7 +53,7 @@ jobs:
       CASES: ${{ needs.changes.outputs.profile == 'full' && '5000000' || '200000' }}
     steps:
       - uses: actions/checkout@v6
-      - run: git clone --depth 1 https://github.com/pedrobtz/zufast /tmp/zufast
+      - run: git clone --depth 1 --branch 0.1.1 https://github.com/pedrobtz/zufast /tmp/zufast
       - run: tools/fixed/fetch-dectest /tmp/dectest
 
       - name: ASan and UBSan
