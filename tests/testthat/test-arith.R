@@ -348,11 +348,80 @@ test_that("abs and sign stay in the type; other Math functions use doubles", {
     expect_identical(round(x), x, label = type)
   }
   expect_identical(sqrt(int64(16)), 4)
-  expect_warning(
-    log(int64("9007199254740993")),
-    class = "zuint_precision_warning"
-  )
   expect_identical(cumsum(int64(1:3)), int64(c(1, 3, 6)))
+})
+
+test_that("Math in double rounds the input silently, as / and mean() do (#175)", {
+  in_type <- list(
+    int = c(
+      "abs",
+      "sign",
+      "floor",
+      "ceiling",
+      "trunc",
+      "round",
+      "signif",
+      "cumprod"
+    ),
+    dec = c("abs", "floor", "ceiling", "trunc", "round")
+  )
+  in_double <- c(
+    "sign",
+    "signif",
+    "cumprod",
+    "sqrt",
+    "exp",
+    "expm1",
+    "log",
+    "log2",
+    "log10",
+    "log1p",
+    "cos",
+    "sin",
+    "tan",
+    "cospi",
+    "sinpi",
+    "tanpi",
+    "acos",
+    "asin",
+    "atan",
+    "cosh",
+    "sinh",
+    "tanh",
+    "acosh",
+    "asinh",
+    "atanh",
+    "gamma",
+    "lgamma",
+    "digamma",
+    "trigamma"
+  )
+  # the classes of the warnings f() raises, and its value
+  run <- function(f, x) {
+    classes <- list()
+    value <- withCallingHandlers(
+      f(x),
+      warning = function(w) {
+        classes[[length(classes) + 1L]] <<- class(w)
+        invokeRestart("muffleWarning")
+      }
+    )
+    list(value = value, warnings = classes)
+  }
+  for (type in zu_vector_types) {
+    x <- zu_ctor(type)(c("9007199254740993", NA))
+    names(x) <- c("a", "b")
+    d <- stats::setNames(suppressWarnings(as.double(x)), names(x))
+    kept <- in_type[[if (type == "decimal128") "dec" else "int"]]
+    for (fn in setdiff(in_double, kept)) {
+      f <- get(fn, baseenv())
+      expect_identical(run(f, x), run(f, d), label = paste(fn, type))
+    }
+    if (type != "decimal128") {
+      expect_warning(as.double(x), class = "zuint_precision_warning")
+      expect_warning(as.numeric(x), class = "zuint_precision_warning")
+    }
+  }
 })
 
 test_that("!, & and | work on the logical values", {

@@ -668,6 +668,12 @@ The same table backs `vec_ptype2`/`vec_cast` when vctrs is installed, and
 | `quantile` | exact order statistics; type-7 interpolation returns double |
 | `cut` | decided 2026-11-28 (#165): compares each value with the breaks exactly (`x > b`, never through double), so values beyond 2^53 land in their interval; breaks are zuint or numbers in any order; the labels write the breaks in full, so `dig.lab` is accepted and unused. A single number of intervals (a fractional step) is a `zuint_unsupported_error`; `NA` or repeated breaks, or the wrong number of labels, a `zuint_type_error` |
 
+Decided 2026-12-01 (#175): the `Math` functions that return a new
+quantity as a double (`sqrt()`, `exp()`, `log()`, the trigonometric and
+gamma functions) do not warn when the input rounds, as `/`, `^` and `mean()`
+do not; `as.double()` keeps its `zuint_precision_warning` because it claims
+the same value.
+
 Decisions of 2026-11-28 (#159, #163):
 
 - `seq_zu(from, to, length.out = n)` computes the step `(to - from) / (n - 1)`
