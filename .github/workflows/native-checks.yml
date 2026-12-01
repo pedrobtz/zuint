@@ -65,11 +65,6 @@ jobs:
 
   rchk:
     uses: pedrobtz/r-actions/.github/workflows/rchk.yml@v1
-    with:
-      # The rchk image ignores Remotes:; drop this once zufast 0.1.1 is on
-      # CRAN.
-      github-packages: |
-        pedrobtz/zufast
 
   analyzers:
     uses: pedrobtz/r-actions/.github/workflows/analyzers.yml@v1
