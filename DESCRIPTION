@@ -1,5 +1,5 @@
 Package: zuint
-Title: Lossless Signed and Unsigned 64- And 128-Bit Integers
+Title: Lossless Signed and Unsigned 64-Bit and 128-Bit Integers
 Version: 0.0.0.9000
 Authors@R: c(
     person("Pedro", "Baltazar", , "pedrobtz@gmail.com", role = c("aut", "cre", "cph")),
