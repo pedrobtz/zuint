@@ -1,0 +1,49 @@
+parse-corpus.csv: borrowed conformance cases for zuint's text parser.
+
+Built on 2026-12-01 by tools/corpus/build.py from the files below, fetched by
+tools/corpus/fetch.sh (which prints their sha256; they must equal these). The
+fetched files are data and were never run. The cases are the sources' own
+tables and assertions; the rows marked derived=TRUE apply the same rule to
+the 128-bit types (and the unsigned 64-bit one), where the source does not
+write it out.
+
+Go (BSD-3-Clause; the licence text is in inst/COPYRIGHTS)
+  repository  https://github.com/golang/go
+  tag         go1.23.0
+  commit      6885bad7dd86880be6929c02085e5c7a67ff2887 (2024-08-13)
+  file        src/strconv/atoi_test.go
+  URL         https://raw.githubusercontent.com/golang/go/go1.23.0/src/strconv/atoi_test.go
+  sha256      94c4264719bced2f59ed865af651433851d354b2b82de0e2594b3e54ec6dbf50
+  file        LICENSE
+  sha256      2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067
+  used        parseUint64Tests, parseUint64BaseTests, parseInt64Tests,
+              parseInt64BaseTests (the 32-bit tables are not used)
+
+Rust (MIT OR Apache-2.0; zuint takes the MIT terms, in inst/COPYRIGHTS)
+  repository  https://github.com/rust-lang/rust
+  tag         1.80.0
+  commit      051478957371ee0084a7c0913941d2a8c4757bb9 (2024-07-21)
+  directory   library/core/tests/num/, each file at
+              https://raw.githubusercontent.com/rust-lang/rust/1.80.0/library/core/tests/num/<file>
+  mod.rs          fe96766c3c6d388e1dec0ba71ccb8c19a5db907231bb35c7994fc088997cb378
+  int_macros.rs   16d9156b71c4d72d64f548353aeddb3e860bbf815cdc963acdba29298aa242ab
+  uint_macros.rs  43f92f9264354199dddf5e675294689d7a8afa87da9e20974490a42300e982ec
+  i64.rs          7c2e582cf11bdec949c89ccbd732c7d6e9d4b60577c054e98613b9be3c38c181
+  u64.rs          df137f3b5228138e37fad0351643d9a6a2307a91e6276efd2ce7a1a1c312e5c2
+  i128.rs         85b7283f32c9526c9ef088072e7563a347267e8a0a4681b14f7d32675070f462
+  u128.rs         5d150b838ebb8ff607f3e071cfb1e9614f85dfafe5b79922a0e015c7f36c12e7
+  file        LICENSE-MIT
+  sha256      23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3
+  file        COPYRIGHT
+  sha256      bd0581fef622b3d8b25836cf70feb7e1a7a6171ea9e440b46dfda74c46a0ed0d
+  used        mod.rs: test_int_from_str_overflow, test_leading_plus,
+              test_invalid, test_empty, from_str_issue7588, the const parse
+              block, test_can_not_overflow (its rule, derived);
+              int_macros.rs and uint_macros.rs: test_from_str,
+              test_from_str_radix (test_parse_bytes in uint_macros.rs), as
+              instantiated for i64 and i128, u64 and u128 by the four small
+              files.
+
+To update: run tools/corpus/fetch.sh into a new directory, compare the hashes,
+run tools/corpus/build.py, and review the diff of parse-corpus.csv and of the
+deviations in tests/testthat/test-parse-corpus.R.
