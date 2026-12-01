@@ -21,6 +21,7 @@ zu_methods <- c(
   as.integer = "zu_as_integer",
   as.logical = "zu_as_logical",
   as.list = "zu_as_list",
+  as.vector = "zu_as_vector",
   as.data.frame = "zu_as_data_frame",
   format = "zu_format",
   print = "zu_print",
@@ -327,6 +328,34 @@ zu_as_integer <- function(x, ...) {
 # A zero test in C, names dropped as base as.logical() drops them (#81).
 zu_as_logical <- function(x, ...) {
   .Call(zu_compare_c, zu_compare_ops[["!="]], x, zu_code(x), 0L, zu_kind_int)
+}
+
+# By mode (#140). "any" and "list" are base's: the payload without its
+# attributes, which matrix() and array() read, as.vector(data) being their
+# call. A mode that names a conversion takes the method for it, warnings
+# and all; the rest would read the bits.
+zu_as_vector <- function(x, mode = "any") {
+  if (!is.character(mode) || length(mode) != 1L || is.na(mode)) {
+    return(NextMethod())
+  }
+  switch(
+    mode,
+    any = ,
+    list = NextMethod(),
+    character = as.character(x),
+    double = ,
+    numeric = as.double(x),
+    integer = as.integer(x),
+    logical = as.logical(x),
+    zu_abort(
+      sprintf(
+        'as.vector(mode = "%s") is not supported for zuint vectors.',
+        mode
+      ),
+      "unsupported",
+      call = sys.call()
+    )
+  )
 }
 
 zu_as_list <- function(x, ...) {

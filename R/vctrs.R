@@ -331,6 +331,12 @@ zu_pillar_shaft <- function(x, ...) {
 #'   dispatch refuse them with a `zuint_unsupported_error`: `%*%`,
 #'   [base::crossprod()] and [base::tcrossprod()] (the last two from R 4.4.0),
 #'   [cbind()], [rbind()], [as.matrix()], [aperm()] and [scale()].
+#' * [as.vector()] with its default mode `"any"`, which `matrix()` and
+#'   `array()` call, and with mode `"list"` returns the raw bits, as before.
+#'   The modes that name a conversion take its method: `"character"` is
+#'   [as.character()], `"double"` and `"numeric"` are [as.double()], with its
+#'   precision warning, and `"integer"` and `"logical"` are [as.integer()] and
+#'   [as.logical()]. Any other mode is a `zuint_unsupported_error` (#140).
 #' * [base::match()], `%in%`, [base::table()], [merge()] and the set functions
 #'   compare a bare double as text: see [zu_match()].
 #' * [cut()] has a method: see [zu_cut].

@@ -297,6 +297,7 @@ dec_methods <- c(
   as.integer = "dec_as_integer",
   as.logical = "dec_as_logical",
   as.list = "zu_as_list",
+  as.vector = "zu_as_vector",
   as.data.frame = "zu_as_data_frame",
   format = "dec_format",
   print = "dec_print",

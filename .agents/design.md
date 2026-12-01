@@ -505,7 +505,12 @@ Subclassing `integer64` has two consequences the implementation must handle:
     not dispatch on it: `letters[int64(2)]`, `rep(1, int64(3))`,
     `rep_len()`, `seq_len()`, `numeric()`, `vector()` (use `as.integer()`); #153 converts a count only where the function
     dispatches on the zuint argument (`rep(x, times)`);
-  - `matrix()`, `array()`, `outer()` and `diag()`;
+  - `matrix()`, `array()`, `outer()` and `diag()`, and `as.vector()` with
+    mode `"any"` (what `matrix()` and `array()` call) or `"list"`. Decided
+    2026-12-01 (#140): `as.vector()` has a method that dispatches on `mode`;
+    `"character"`, `"double"`/`"numeric"`, `"integer"` and `"logical"` take
+    the `as.character()`, `as.double()`, `as.integer()` and `as.logical()`
+    methods, and any other mode is a `zuint_unsupported_error`;
   - `match()`, `%in%`, `table()`, `merge()` and the set functions of a zuint
     vector against a bare double or logical (§7);
   - row growth of data frames and data.table's fills (§9).
