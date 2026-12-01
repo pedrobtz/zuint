@@ -423,6 +423,17 @@ Add each new one when a stage establishes it.
   stay registered once a namespace has loaded; it skips on CRAN. The code it
   compares is the named list `bit64_parity_code`, evaluated once per run for
   every test.
+- **The text parser is also tested against Go's and Rust's tables.**
+  `test-parse-corpus.R` replays `fixtures/parse-corpus.csv`, built by
+  `tools/corpus/build.py` from `strconv`'s `atoi_test.go` (go1.23.0, for
+  int64 and uint64) and Rust's `library/core/tests/num` (1.80.0, for all
+  four); `fixtures/parse-corpus.PROVENANCE` has the commits and hashes and
+  `inst/COPYRIGHTS` the licences. Cases zuint's grammar has no syntax for
+  (bases other than 2, 10, 16 and Go's 0) are skipped. Every other
+  difference is a class in the test's `deviations` with a reason and is
+  listed case by case in `expected_deviations`, and zuint must give what the
+  grammar written out with gmp gives for it. A new difference is a bug until
+  it is a decision: add it to the list only with the reason.
 - **The round-trip matrix is `test-roundtrip.R`** (design §12): DuckDB,
   Arrow and Parquet paths for BIGINT, UBIGINT, HUGEINT and UHUGEINT, through
   zuarrow, with the values of `matrix_values()` in `helper-arrow.R`, the
