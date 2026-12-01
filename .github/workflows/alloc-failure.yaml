@@ -10,8 +10,8 @@
 # zuint_arrow_error whose message zu_arrow_try() strips to "out of memory"),
 # or as R's or bash's allocation error, matched by its wording.
 # target-pattern counts the failures that reached zuint's C. The first full
-# sweep on main (2026-11-26, run 45877736225) had 22, all in the Arrow
-# export; min-target-hits sits a little under, so a sweep that stops
+# sweep on main (2026-11-26) had 22, all in the Arrow export, and so did
+# the sweep of 2026-12-01 (run 46642836980); min-target-hits sits a little under, so a sweep that stops
 # reaching zuint goes red.
 on:
   workflow_dispatch:
