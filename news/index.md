@@ -2,6 +2,28 @@
 
 ## zuint 0.0.0.9000
 
+- [`as.vector()`](https://rdrr.io/r/base/vector.html) has a method for
+  every zuint class and `decimal128` that dispatches on `mode`
+  ([\#140](https://github.com/pedrobtz/zuint/issues/140)).
+  `as.vector(x, "character")` is the exact text, `"double"` and
+  `"numeric"` are [`as.double()`](https://rdrr.io/r/base/double.html)
+  with its precision warning, and `"integer"` and `"logical"` the
+  [`as.integer()`](https://rdrr.io/r/base/integer.html) and
+  [`as.logical()`](https://rdrr.io/r/base/logical.html) methods; they
+  had read the raw bits. The modes `"any"` and `"list"` are unchanged,
+  so [`matrix()`](https://rdrr.io/r/base/matrix.html) and
+  [`array()`](https://rdrr.io/r/base/array.html) still return the raw
+  bits, and any other mode is a `zuint_unsupported_error`.
+- [`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+  [`exp()`](https://rdrr.io/r/base/Log.html),
+  [`log()`](https://rdrr.io/r/base/Log.html), the trigonometric
+  functions, [`gamma()`](https://rdrr.io/r/base/Special.html) and the
+  other `Math` functions that compute in double no longer raise a
+  `zuint_precision_warning` when the input does not fit a double
+  exactly, as `/`, `^` and [`mean()`](https://rdrr.io/r/base/mean.html)
+  do not ([\#175](https://github.com/pedrobtz/zuint/issues/175)).
+  [`as.double()`](https://rdrr.io/r/base/double.html) and
+  [`as.numeric()`](https://rdrr.io/r/base/numeric.html) still warn.
 - A zuint prototype in zuarrow’s `to =` now always gives its type, or a
   condition, for a column of any format
   ([\#167](https://github.com/pedrobtz/zuint/issues/167)).

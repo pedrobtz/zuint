@@ -133,6 +133,12 @@ raw bits. zuint vectors do not form matrices, and the functions that
 dispatch refuse them with a <code>zuint_unsupported_error</code>: <code>%*%</code>,
 <code><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">base::crossprod()</a></code> and <code><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">base::tcrossprod()</a></code> (the last two from R 4.4.0),
 <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code>, <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>, <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code>, <code><a href="https://rdrr.io/r/base/aperm.html" class="external-link">aperm()</a></code> and <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>.</p></li>
+<li><p><code><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector()</a></code> with its default mode <code>"any"</code>, which <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix()</a></code> and
+<code><a href="https://rdrr.io/r/base/array.html" class="external-link">array()</a></code> call, and with mode <code>"list"</code> returns the raw bits, as before.
+The modes that name a conversion take its method: <code>"character"</code> is
+<code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code>, <code>"double"</code> and <code>"numeric"</code> are <code><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double()</a></code>, with its
+precision warning, and <code>"integer"</code> and <code>"logical"</code> are <code><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer()</a></code> and
+<code><a href="https://rdrr.io/r/base/logical.html" class="external-link">as.logical()</a></code>. Any other mode is a <code>zuint_unsupported_error</code> (#140).</p></li>
 <li><p><code><a href="https://rdrr.io/r/base/match.html" class="external-link">base::match()</a></code>, <code>%in%</code>, <code><a href="https://rdrr.io/r/base/table.html" class="external-link">base::table()</a></code>, <code><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge()</a></code> and the set functions
 compare a bare double as text: see <code><a href="zu_match.html">zu_match()</a></code>.</p></li>
 <li><p><code><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut()</a></code> has a method: see <a href="zu_cut.html">zu_cut</a>.</p></li>

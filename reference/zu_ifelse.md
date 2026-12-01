@@ -140,6 +140,19 @@ their class, so the answer is wrong, often with no warning. For
   [`aperm()`](https://rdrr.io/r/base/aperm.html) and
   [`scale()`](https://rdrr.io/r/base/scale.html).
 
+- [`as.vector()`](https://rdrr.io/r/base/vector.html) with its default
+  mode `"any"`, which [`matrix()`](https://rdrr.io/r/base/matrix.html)
+  and [`array()`](https://rdrr.io/r/base/array.html) call, and with mode
+  `"list"` returns the raw bits, as before. The modes that name a
+  conversion take its method: `"character"` is
+  [`as.character()`](https://rdrr.io/r/base/character.html), `"double"`
+  and `"numeric"` are
+  [`as.double()`](https://rdrr.io/r/base/double.html), with its
+  precision warning, and `"integer"` and `"logical"` are
+  [`as.integer()`](https://rdrr.io/r/base/integer.html) and
+  [`as.logical()`](https://rdrr.io/r/base/logical.html). Any other mode
+  is a `zuint_unsupported_error` (#140).
+
 - [`base::match()`](https://rdrr.io/r/base/match.html), `%in%`,
   [`base::table()`](https://rdrr.io/r/base/table.html),
   [`merge()`](https://rdrr.io/r/base/merge.html) and the set functions

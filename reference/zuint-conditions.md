@@ -42,10 +42,13 @@ Warnings:
 - `zuint_overflow_warning`: a result out of range became `NA`.
 
 - `zuint_precision_warning`: an explicit conversion to double
-  ([`as.double()`](https://rdrr.io/r/base/double.html)) rounded.
-  [`mean()`](https://rdrr.io/r/base/mean.html) and
-  [`median()`](https://rdrr.io/r/stats/median.html) round once and do
-  not warn.
+  ([`as.double()`](https://rdrr.io/r/base/double.html),
+  [`as.numeric()`](https://rdrr.io/r/base/numeric.html)) rounded.
+  Functions that compute a new quantity in double, `/`, `^`,
+  [`mean()`](https://rdrr.io/r/base/mean.html),
+  [`median()`](https://rdrr.io/r/stats/median.html) and `Math` functions
+  such as [`sqrt()`](https://rdrr.io/r/base/MathFun.html) and
+  [`log()`](https://rdrr.io/r/base/Log.html), round without warning.
 
 - `zuint_double_warning`: a double was computed in double, under
   `options(zuint.double = "allow")`.

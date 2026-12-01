@@ -63,8 +63,9 @@ struct, met through zuarrow (see <a href="zuint-arrow.html">zuint-arrow</a>).</p
 </ul><p>Warnings:</p><ul><li><p><code>zuint_cast_warning</code>: values that could not be represented became <code>NA</code>.</p></li>
 <li><p><code>zuint_overflow_warning</code>: a result out of range became <code>NA</code>.</p></li>
 <li><p><code>zuint_precision_warning</code>: an explicit conversion
-to double (<code><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double()</a></code>) rounded. <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean()</a></code> and <code><a href="https://rdrr.io/r/stats/median.html" class="external-link">median()</a></code> round once
-and do not warn.</p></li>
+to double (<code><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double()</a></code>, <code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric()</a></code>) rounded. Functions that
+compute a new quantity in double, <code>/</code>, <code>^</code>, <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean()</a></code>, <code><a href="https://rdrr.io/r/stats/median.html" class="external-link">median()</a></code> and
+<code>Math</code> functions such as <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code> and <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>, round without warning.</p></li>
 <li><p><code>zuint_double_warning</code>: a double was computed in double, under
 <code>options(zuint.double = "allow")</code>.</p></li>
 <li><p><code>zuint_recycling_warning</code>: operand lengths are not multiples.</p></li>

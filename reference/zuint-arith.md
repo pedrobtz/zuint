@@ -77,6 +77,24 @@ answer use [`sum()`](https://rdrr.io/r/base/sum.html) and divide in
 integers, for example `sum(x) %/% length(x)` with `sum(x) %% length(x)`
 for the remainder. `x / 1L` and `x ^ 0.5` are double too.
 
+The `Math` functions that return a new quantity, such as
+[`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+[`exp()`](https://rdrr.io/r/base/Log.html),
+[`log()`](https://rdrr.io/r/base/Log.html), the trigonometric functions
+and [`gamma()`](https://rdrr.io/r/base/Special.html), compute in double
+too, and like `/`, `^` and [`mean()`](https://rdrr.io/r/base/mean.html)
+they do not warn when the input rounds to a double.
+[`abs()`](https://rdrr.io/r/base/MathFun.html),
+[`sign()`](https://rdrr.io/r/base/sign.html),
+[`floor()`](https://rdrr.io/r/base/Round.html),
+[`ceiling()`](https://rdrr.io/r/base/Round.html),
+[`trunc()`](https://rdrr.io/r/base/Round.html),
+[`round()`](https://rdrr.io/r/base/Round.html),
+[`signif()`](https://rdrr.io/r/base/Round.html) and the cumulative
+functions keep the type and are exact. Only
+[`as.double()`](https://rdrr.io/r/base/double.html) warns, because it
+claims the same value.
+
 int128 and uint128 have no common type, nor do int64 and uint128, so
 mixing them in arithmetic or [`c()`](https://rdrr.io/r/base/c.html) is
 an error of class `zuint_incompatible_error`. No fixed-width type holds
