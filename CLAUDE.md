@@ -462,11 +462,12 @@ The shared workflows this package calls:
   and a second job, `no-int128`, that builds zufast's portable fallback (see
   Commands).
 - `native-checks.yml`: `sanitizers.yml`, `valgrind.yml`, `lto.yml`,
-  `gctorture.yml` (step 20 with a 330-minute timeout, never raised: the full
-  suite passed 180 on 2026-11-26, and took 5h28m, 90 seconds under the
-  limit, on 2026-11-28 with 7,700 expectations; the large inputs and wide
-  grids now take their small form there, see Testing, and the log's
-  per-file times show where the rest goes), `rchk.yml`, `analyzers.yml`,
+  `gctorture.yml` (step 100 since 2026-12-03, r-actions v1.49.0, under a
+  330-minute timeout set for step 20: there the full suite passed 180 on
+  2026-11-26, and took 5h28m, 90 seconds under the limit, on 2026-11-28
+  with 7,700 expectations; the large inputs and wide grids now take their
+  small form there, see Testing, and the log's per-file times show where
+  the rest goes), `rchk.yml`, `analyzers.yml`,
   `cran-special.yml` and `vendor.yml`. A second `sanitizers.yml` call,
   `sanitizers-no-int128`, runs UBSan and ASan over zufast's portable
   fallback (`ZUINT_CPPFLAGS`, as `R-CMD-check.yaml`'s `no-int128`), in the
