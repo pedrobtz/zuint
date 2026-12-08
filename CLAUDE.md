@@ -42,11 +42,14 @@ It outranks this file: `CLAUDE.md` orients, the design doc decides.
 
 ## Current state
 
-Stages 0 to 9 of [`.agents/roadmap.md`](.agents/roadmap.md) are done
-(2026-11-25): the four types, arithmetic, text and bits, sorting, hashing
-and reductions, vctrs and pillar, and the Arrow bridge handed to zuarrow.
-Stages 9.1 and 9.2 (fixed-point decimals, added 2026-11-25), Stage 10
-(v0.1.0 readiness) and Stage 11 (Review) remain. The design's
+Stages 0 to 9.2 of [`.agents/roadmap.md`](.agents/roadmap.md) are done
+(2026-11-26): the four types, arithmetic, text and bits, sorting, hashing
+and reductions, vctrs and pillar, the Arrow bridge handed to zuarrow, and
+fixed-point decimals. Stage 10 (v0.1.0 readiness) is prepared on its
+branch (2026-12-08) at `Version: 0.1.0`; it waits for zuarrow to reach
+CRAN (in CRAN's incoming queue since 2026-12), when `Remotes:` goes and
+the stage merges on a green full run. Stage 11 (Review) follows. The
+`v0.1.0` issue is marked blocked by zuarrow's `v0.1.0`. The design's
 milestones number versions differently (its first CRAN release is "v0.3");
 the roadmap maps them onto 0.1.0.
 
