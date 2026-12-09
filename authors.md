@@ -17,13 +17,13 @@ Source:
 [`DESCRIPTION`](https://github.com/pedrobtz/zuint/blob/main/DESCRIPTION)
 
 Baltazar P (2026). *zuint: Lossless 64-Bit and 128-Bit Integers and
-Fixed-Point Decimals*. R package version 0.0.0.9000,
+Fixed-Point Decimals*. R package version 0.1.0,
 <https://pedrobtz.github.io/zuint/>.
 
     @Manual{,
       title = {zuint: Lossless 64-Bit and 128-Bit Integers and Fixed-Point Decimals},
       author = {Pedro Baltazar},
       year = {2026},
-      note = {R package version 0.0.0.9000},
+      note = {R package version 0.1.0},
       url = {https://pedrobtz.github.io/zuint/},
     }
