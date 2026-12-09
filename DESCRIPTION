@@ -1,6 +1,6 @@
 Package: zuint
 Title: Lossless 64-Bit and 128-Bit Integers and Fixed-Point Decimals
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: c(
     person("Pedro", "Baltazar", , "pedrobtz@gmail.com", role = c("aut", "cre", "cph")),
     person("The Apache Software Foundation", role = "cph",
@@ -44,5 +44,6 @@ Remotes:
     pedrobtz/zuarrow
 Config/testthat/edition: 3
 Encoding: UTF-8
+Language: en-GB
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

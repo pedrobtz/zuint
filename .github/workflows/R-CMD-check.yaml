@@ -27,6 +27,14 @@ jobs:
       # 80-bit intermediates.
       nosuggests: true
       nold: true
+      # The shared four legs plus Windows on R-devel, the combination CRAN's
+      # own Windows check runs. Full profile only, like every leg but one.
+      runners: >-
+        [{"os": "macos-latest", "r": "release"},
+         {"os": "windows-latest", "r": "release"},
+         {"os": "windows-latest", "r": "devel"},
+         {"os": "ubuntu-latest", "r": "release"},
+         {"os": "ubuntu-latest", "r": "oldrel-1"}]
       # No container in the quick profile, to keep a pull request to the
       # standard legs; the full profile runs all three.
       quick-containers: '[]'

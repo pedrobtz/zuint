@@ -1,4 +1,4 @@
-# zuint 0.0.0.9000
+# zuint 0.1.0
 
 * `as.vector()` has a method for every zuint class and `decimal128` that
   dispatches on `mode` (#140). `as.vector(x, "character")` is the exact
