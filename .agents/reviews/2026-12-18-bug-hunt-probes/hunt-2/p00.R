@@ -1,0 +1,6 @@
+.libPaths(c(Sys.getenv("ZLIB"), .libPaths()))
+library(zuarrow)
+print(packageVersion("zuarrow")); print(packageVersion("zuint")); print(packageVersion("nanoarrow")); print(packageVersion("arrow")); print(packageVersion("duckdb"))
+print(ls("package:zuarrow"))
+print(zuarrow::arrow_registry())
+print(args(zuarrow::arrow_to_r)); print(args(zuarrow::arrow_array)); print(args(zuarrow::arrow_register)); print(args(zuarrow::arrow_read))
