@@ -1,4 +1,4 @@
-# zuint critical review, 2026-12-18 (in progress, paused)
+# zuint critical review, 2026-12-18
 
 Commit `72a0274` (main after Stage 10). Review stage #53. Passes run: code
 (Posit critical-code-reviewer), behaviour (pkg-bug-hunt: two hunters on
@@ -10,10 +10,11 @@ native `__int128` and the `ZUF_NO_INT128` fallback; every probe agreed
 byte for byte on both. Every reproduced trigger was re-run on a fresh
 install of 72a0274 (`2026-12-18-bug-hunt-probes/rerun.R`; all reproduced).
 
-Paused before filing. Nothing below is on GitHub yet. To resume: file the
-issues in this plan (Step 5 of pkg-critical-review), attach the Required
-ones to #53, comment on the existing ones, then fix the Required set on
-`stage-11-review`.
+Filed on 2026-12-22: the Required drafts r01 to r16 are #189 to #204, in
+order, sub-issues of #53; the suggestions and questions below are #205 to
+#231, the roll-ups #232 (code), #233 (tests) and #234 (style); the
+comments are on #83, #141, #142 and #185. The Required set is fixed in
+the Stage 11 pull request.
 
 ## Verdicts
 
