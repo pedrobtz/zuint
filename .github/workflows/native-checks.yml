@@ -4,10 +4,11 @@
 # asan containers, valgrind and cran-special, and runs gctorture at step 500
 # instead of 20.
 on:
-  # No `push:`: a pull request already checks its merge with main. No
-  # `schedule:` either, since the repository went private (CLAUDE.md,
-  # Continuous integration); run main on demand with workflow_dispatch.
+  # No `push:`: a pull request already checks its merge with main. Main
+  # is checked weekly (restored 2026-12-22, the repository public again).
   workflow_dispatch:
+  schedule:
+    - cron: "19 7 * * 0"
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 

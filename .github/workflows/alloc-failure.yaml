@@ -1,8 +1,7 @@
 # Fails each allocation tools/alloc-exercise.R makes after zuint is loaded,
 # one per run (#91): native memory held across an R allocation that can
 # longjmp, and a failed malloc in the Arrow export. The sweep restarts R
-# once per allocation, so it runs on demand only, like the rest of zuint's
-# full set while the repository has no schedule (CLAUDE.md):
+# once per allocation, so it runs on demand only:
 # `gh workflow run alloc-failure.yaml --ref <branch>`.
 #
 # expect-pattern: an injected failure must surface as zuint's own

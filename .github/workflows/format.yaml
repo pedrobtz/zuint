@@ -1,7 +1,6 @@
 # The R formatter (#75): air.toml configures it, and code it would change
 # fails here rather than turning up as noise in the next contributor's diff.
-# No schedule, as for the package's other workflows (CLAUDE.md, Continuous
-# integration).
+# No schedule: a formatting change only ever arrives in a pull request.
 on:
   pull_request:
   workflow_dispatch:
