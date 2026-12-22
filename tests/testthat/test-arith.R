@@ -774,3 +774,56 @@ test_that("an integral exponent at or past the type's width stays in the type (#
     }
   }
 })
+
+test_that("an explicit policy never returns a double for a non-whole double operand (#189)", {
+  fns <- list(
+    checked_add = checked_add,
+    checked_sub = checked_sub,
+    checked_mul = checked_mul,
+    checked_idiv = checked_idiv,
+    checked_mod = checked_mod,
+    wrapping_add = wrapping_add,
+    wrapping_sub = wrapping_sub,
+    wrapping_mul = wrapping_mul
+  )
+  for (type in zu_all_types) {
+    x <- zu_ctor(type)(c(6, 7))
+    for (nm in names(fns)) {
+      f <- fns[[nm]]
+      lab <- paste(nm, type)
+      # the default zuint.double policy refuses the double already
+      expect_error(f(x, 1.5), class = "zuint_double_error", label = lab)
+      withr::with_options(list(zuint.double = "allow"), {
+        expect_error(f(x, 1.5), class = "zuint_type_error", label = lab)
+        expect_error(f(2.5, x), class = "zuint_type_error", label = lab)
+        expect_error(f(x, 2^130), class = "zuint_type_error", label = lab)
+      })
+    }
+    withr::with_options(list(zuint.double = "allow"), {
+      for (f in list(checked_pow, wrapping_pow)) {
+        expect_error(f(1.5, x), class = "zuint_type_error", label = type)
+      }
+      # `+` keeps computing in double, with the warning
+      expect_warning(r <- x + 1.5, class = "zuint_double_warning")
+      expect_identical(r, c(7.5, 8.5))
+    })
+  }
+})
+
+test_that("the Math fallback reads a classed second argument by value (#193)", {
+  ctors <- c(
+    lapply(zu_vector_types, zu_ctor),
+    if (requireNamespace("bit64", quietly = TRUE)) list(bit64::as.integer64)
+  )
+  for (fx in lapply(zu_vector_types, zu_ctor)) {
+    for (fb in ctors) {
+      x <- fx(8)
+      b <- fb(2)
+      expect_equal(Re(log(x, b)), 3, label = class(b)[[1L]])
+      expect_equal(Re(log(x, base = b)), 3, label = class(b)[[1L]])
+    }
+  }
+  d <- decimal128("1.255", 5L, 3L)
+  expect_equal(signif(d, int64(2)), 1.3)
+  expect_equal(signif(d, decimal128("2", 5L, 0L)), 1.3)
+})

@@ -90,11 +90,27 @@ zu_math <- function(x, ...) {
     # everything else is a real function: compute it on the doubles, with
     # no precision warning, as / and mean() do (#175)
     {
-      out <- do.call(.Generic, list(zu_dbl_quiet(x), ...))
+      out <- do.call(.Generic, c(list(zu_dbl_quiet(x)), zu_math_args(...)))
       names(out) <- names(x)
       out
     }
   )
+}
+
+# The other arguments of a Math function computed in double, such as log()'s
+# base or signif()'s digits: a zuint, decimal128 or plain integer64 one by
+# value, never as its payload's bits (#193).
+zu_math_args <- function(...) {
+  lapply(list(...), function(a) {
+    a <- zu_from_bit64(a)
+    if (is_decimal128(a)) {
+      unname(dec_as_double(a))
+    } else if (!is.na(zu_code(a))) {
+      unname(zu_dbl_quiet(a))
+    } else {
+      a
+    }
+  })
 }
 
 # ---- operands ---------------------------------------------------------------
@@ -122,9 +138,22 @@ zu_check_operands <- function(kinds, args, call) {
 
 # A double that is not integral or not in range of `type`: an error, or a
 # warning when options(zuint.double = "allow"), in which case the caller
-# computes in double.
-zu_double_problem <- function(type, call) {
-  if (zu_double_policy(call) == "allow") {
+# computes in double. An explicit overflow policy always returns a zuint
+# vector of the common type, so there it is an error whatever the option
+# (#189), as a fractional exponent is (#67).
+zu_double_problem <- function(type, call, policy = zu_policy_default) {
+  allow <- zu_double_policy(call) == "allow"
+  if (allow && policy != zu_policy_default) {
+    zu_abort(
+      sprintf(
+        "A double must be integral and in range of %s under an explicit overflow policy.",
+        type
+      ),
+      "type",
+      call = call
+    )
+  }
+  if (allow) {
     zu_warn(
       sprintf(
         "A double is not an integral value in range of %s; computing in double.",
@@ -239,7 +268,7 @@ zu_arith <- function(op, x, y, policy, call) {
   ox <- zu_operand(x, kinds[[1L]], code)
   oy <- zu_operand(y, kinds[[2L]], code)
   if (is.null(ox) || is.null(oy)) {
-    zu_double_problem(zu_types[[code]], call)
+    zu_double_problem(zu_types[[code]], call, policy)
     return(zu_in_double(op, x, y))
   }
   res <- .Call(
@@ -312,7 +341,7 @@ zu_pow <- function(x, y, policy, call) {
   e <- zu_convert(y, ky, 4L)[[1L]]
   ox <- zu_operand(x, kinds[[1L]], code)
   if (is.null(ox)) {
-    zu_double_problem(zu_types[[code]], call)
+    zu_double_problem(zu_types[[code]], call, policy)
     return(zu_in_double("^", x, y))
   }
   res <- .Call(zu_pow_c, ox$value, ox$kind, e, code, policy)

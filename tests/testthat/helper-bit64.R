@@ -244,7 +244,9 @@ list(
   dec_lt = d < B(NA, 0, 3),
   dec_match = zu_match(decimal128(c("-1", NA), 10, 2), B(NA, -1)),
   dec_and = d & B(-1, 0, NA),
-  dec_ifelse = as.character(zu_ifelse(B(-1, 0, NA), d[1:3], d[3:1]))
+  dec_ifelse = as.character(zu_ifelse(B(-1, 0, NA), d[1:3], d[3:1])),
+  vapply = zu_storage(zu_vapply(B(-1, NA, 3), function(v) v, int64(0))),
+  dec_vapply = as.character(zu_vapply(B(-1, NA), function(v) v, d[1]))
 )
 ',
   operands_vctrs = '

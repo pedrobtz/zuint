@@ -331,6 +331,26 @@ zu_pillar_shaft <- function(x, ...) {
 #'   dispatch refuse them with a `zuint_unsupported_error`: `%*%`,
 #'   [base::crossprod()] and [base::tcrossprod()] (the last two from R 4.4.0),
 #'   [cbind()], [rbind()], [as.matrix()], [aperm()] and [scale()].
+#' * A data frame with a zuint column, which none of those methods reach:
+#'   [as.matrix()], [data.matrix()], [t()], [base::apply()] over rows,
+#'   [base::rowSums()], [base::colSums()], [base::rowMeans()] and
+#'   [base::colMeans()] return the raw bits with no condition (#197).
+#' * [unique()], [duplicated()] and [anyDuplicated()] of a data frame with
+#'   more than one column, and of a list, compare the payloads: rows that
+#'   differ only in a negative `int64` value are merged, so
+#'   `unique(data.frame(k = int64(c(-1, -2)), g = "a"))` has one row. Use
+#'   `vctrs::vec_unique()` or `dplyr::distinct()`, which are right.
+#' * Functions that are not generic, or dispatch on another argument, and
+#'   compute on the payload: [atan2()], [choose()], [beta()], [besselJ()]
+#'   and their kin, [pmax()] and [pmin()] with a base number first,
+#'   [nchar()], [cat()], [bitwAnd()] and its kin, [tapply()], [ave()],
+#'   [fivenum()], [rle()], `int64(1):int64(3)` and `seq(1, int64(5))`. Some
+#'   return a zuint-classed vector holding a wrong value, such as
+#'   `atan2(int64(1), 1)`. Convert with [as.double()] or [as.character()]
+#'   first, and use [seq_zu()].
+#' * Control flow reads the payload too: `for (v in x)` iterates over the
+#'   raw bits, `switch(int64(2), ...)` picks by them, and `if (NA_int64_)`
+#'   takes the `else` branch. Loop over `seq_along(x)` and index.
 #' * [as.vector()] with its default mode `"any"`, which `matrix()` and
 #'   `array()` call, and with mode `"list"` returns the raw bits, as before.
 #'   The modes that name a conversion take its method: `"character"` is
@@ -353,9 +373,20 @@ zu_pillar_shaft <- function(x, ...) {
 #' way). No zuint method is reached.
 #'
 #' These pad correctly: `rbind()` of data frames with a zuint first column,
-#' [merge()], `vctrs::vec_rbind()` and `dplyr::bind_rows()`. With data.table,
-#' fill and join on `as.character()` of the column, or convert the column
-#' after the operation. An `int64` column works natively in data.table.
+#' [merge()], `vctrs::vec_rbind()` and `dplyr::bind_rows()`.
+#'
+#' Beyond padding, data.table computes on the raw bits of `uint64`, `int128`,
+#' `uint128` and `decimal128` columns in every operation that does not call a
+#' zuint method, and that is most of them (#197): grouped `sum()`, `min()`,
+#' `max()` and `mean()` (GForce: `sum()` of 2^62 and 2^62 by group is
+#' 4616189618054758400), filters such as `d[u == uint64(5)]`, `%in%`,
+#' `merge(by =)` and `on =` joins, `.N` by group, `unique(by =)`,
+#' `uniqueN()`, `setorder()`, `setkey()`, `frank()`, `na.omit()` and
+#' `fwrite()`, which writes the payload as a tiny double. Treat every
+#' data.table operation on those columns as unsupported: convert them with
+#' `as.character()` before and back after. An `int64` column works natively
+#' in data.table, except that a grouped `sum()` that overflows is `NA`
+#' without zuint's warning.
 #'
 #' @param test A logical vector.
 #' @param yes,no Values for `TRUE` and `FALSE`, recycled to `test`.
@@ -404,6 +435,8 @@ zu_ifelse <- function(test, yes, no) {
 #' @export
 zu_vapply <- function(X, FUN, FUN.VALUE, ...) {
   call <- sys.call()
+  # lapply() would read a plain integer64's bits with bit64 absent (#196)
+  X <- zu_from_bit64(X)
   if (is_decimal128(FUN.VALUE)) {
     return(dec_vapply(X, FUN, FUN.VALUE, ..., call = call))
   }
