@@ -500,12 +500,13 @@ The shared workflows this package calls:
   sets the width, and `.git-blame-ignore-revs` lists formatting-only
   commits.
 
-Two deliberate deviations from the shared CI rules:
+`R-CMD-check.yaml`, `coverage.yaml` and `native-checks.yml` check main
+weekly, on Sundays at 07:09, 07:14 and 07:19 UTC. The schedule was removed
+on 2026-11-15, while the repository was private, and restored on
+2026-12-22.
 
-- **No weekly `schedule:`.** It was removed on 2026-11-15, before the
-  repository went private, where Actions minutes are metered. Run the full
-  set on demand instead: `gh workflow run R-CMD-check.yaml --ref main` and
-  `gh workflow run native-checks.yml --ref main`.
+One deliberate deviation from the shared CI rules:
+
 - **The quick profile runs UBSan on R-release and no container.** R-devel
   has no binaries, so its dependencies build from source. The full profile
   keeps CRAN's R-devel flavours.
