@@ -8,14 +8,14 @@ skip_without_zuarrow <- function() {
   loadNamespace("zuarrow")
 }
 
-# Collect until the Arrow release count stops moving, so that a count taken
-# afterwards sees no finalizers from earlier tests.
+# Collect until the Arrow release counts, c(arrays, schemas), stop moving,
+# so that a count taken afterwards sees no finalizers from earlier tests.
 settled_releases <- function() {
   repeat {
     before <- .Call(zu_arrow_releases_c)
     invisible(gc(full = TRUE))
     after <- .Call(zu_arrow_releases_c)
-    if (after == before) {
+    if (identical(after, before)) {
       return(after)
     }
   }

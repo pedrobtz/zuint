@@ -47,7 +47,9 @@
 #define ZU_ARROW_FLAG_NULLABLE 2
 
 /* The big-endian branches below are not reachable on any machine CI
-   builds on (x86-64 and arm64 are little-endian), so no test runs them. */
+   builds on (x86-64 and arm64 are little-endian), so the byte order is a
+   parameter: zu_arrow_byteorder_c() runs both orders on any machine, and
+   test-arrow.R checks the big-endian one's word order (#204). */
 static int zu_little_endian(void)
 {
     const uint16_t one = 1;
@@ -56,19 +58,29 @@ static int zu_little_endian(void)
     return b == 1;
 }
 
-static zuf_u128 zu_read16(const unsigned char *p)
+static zuf_u128 zu_read16_order(const unsigned char *p, int little)
 {
     uint64_t w0, w1;
     memcpy(&w0, p, 8);
     memcpy(&w1, p + 8, 8);
-    return zu_little_endian() ? zuf_u128_make(w1, w0) : zuf_u128_make(w0, w1);
+    return little ? zuf_u128_make(w1, w0) : zuf_u128_make(w0, w1);
+}
+
+static void zu_write16_order(unsigned char *p, zuf_u128 v, int little)
+{
+    uint64_t lo = zuf_u128_low(v), hi = zuf_u128_high(v);
+    if (little) { memcpy(p, &lo, 8); memcpy(p + 8, &hi, 8); }
+    else { memcpy(p, &hi, 8); memcpy(p + 8, &lo, 8); }
+}
+
+static zuf_u128 zu_read16(const unsigned char *p)
+{
+    return zu_read16_order(p, zu_little_endian());
 }
 
 static void zu_write16(unsigned char *p, zuf_u128 v)
 {
-    uint64_t lo = zuf_u128_low(v), hi = zuf_u128_high(v);
-    if (zu_little_endian()) { memcpy(p, &lo, 8); memcpy(p + 8, &hi, 8); }
-    else { memcpy(p, &hi, 8); memcpy(p + 8, &lo, 8); }
+    zu_write16_order(p, v, zu_little_endian());
 }
 
 /* ---- schema metadata ---------------------------------------------------- */
@@ -343,9 +355,10 @@ SEXP zu_from_arrow_small_c(SEXP array, SEXP schema)
 
 /* ---- export ------------------------------------------------------------- */
 
-/* Release callbacks run (array and schema), for the tests. Atomic: a
-   consumer may call release from any thread. */
-static atomic_long zu_arrow_releases = 0;
+/* Release callbacks run, arrays and schemas counted apart (#201), for the
+   tests. Atomic: a consumer may call release from any thread. */
+static atomic_long zu_arrow_releases = 0;          /* arrays */
+static atomic_long zu_arrow_schema_releases = 0;
 
 typedef struct {
     const void *buffers[2];
@@ -372,7 +385,7 @@ static void zu_release_schema(struct ArrowSchema *s)
     s->private_data = NULL;
     s->metadata = NULL;
     s->release = NULL;
-    atomic_fetch_add(&zu_arrow_releases, 1);
+    atomic_fetch_add(&zu_arrow_schema_releases, 1);
 }
 
 static void zu_finalize_array(SEXP xp)
@@ -500,10 +513,15 @@ SEXP zu_arrow_schema_c(SEXP array)
    so the import's guards can be reached; nanoarrow refuses to build such
    arrays. 1: negative length; 2: negative offset; 3: three buffers; 4: no
    data buffer; 5: the schema in its tag released; 6 and 7: an offset whose
-   last index, or its byte position, overflows int64_t. The buffers the array
-   owns are left where the release callback frees them: case 4 points
-   `buffers` at a static pair instead. */
+   last index, or its byte position, overflows int64_t; 8: a length one past
+   the byte bound, INT64_MAX / 16 + 1, at offset 0 (#199); 9 and 10: the
+   schema made dictionary-encoded (the #27 case: int64 indices, format `l`)
+   or given a child, through static structs its release never touches. The
+   buffers the array owns are left where the release callback frees them:
+   case 4 points `buffers` at a static pair instead. */
 static const void *zu_no_buffers[2] = {NULL, NULL};
+static struct ArrowSchema zu_dummy_schema = {"l", NULL, NULL, 0, 0, NULL, NULL, NULL, NULL};
+static struct ArrowSchema *zu_dummy_children[1] = {&zu_dummy_schema};
 
 SEXP zu_arrow_corrupt_c(SEXP xp, SEXP what)
 {
@@ -516,6 +534,16 @@ SEXP zu_arrow_corrupt_c(SEXP xp, SEXP what)
     case 4: a->buffers = zu_no_buffers; break;
     case 6: a->offset = INT64_MAX - 1; break;
     case 7: a->offset = INT64_MAX / 16; break;
+    case 8: a->offset = 0; a->length = INT64_MAX / 16 + 1; break;
+    case 9:
+    case 10: {
+        SEXP tag = R_ExternalPtrTag(xp);
+        struct ArrowSchema *s = TYPEOF(tag) == EXTPTRSXP ? (struct ArrowSchema *)R_ExternalPtrAddr(tag) : NULL;
+        if (s == NULL || s->release != zu_release_schema) Rf_error("zuint: not a schema zuint exported");
+        if (Rf_asInteger(what) == 9) s->dictionary = &zu_dummy_schema;
+        else { s->n_children = 1; s->children = zu_dummy_children; }
+        break;
+    }
     case 5: {
         SEXP tag = R_ExternalPtrTag(xp);
         struct ArrowSchema *s = TYPEOF(tag) == EXTPTRSXP ? (struct ArrowSchema *)R_ExternalPtrAddr(tag) : NULL;
@@ -548,7 +576,30 @@ SEXP zu_arrow_metadata_c(SEXP xp, SEXP raw)
     return R_NilValue;
 }
 
-SEXP zu_arrow_releases_c(void) { return Rf_ScalarReal((double)atomic_load(&zu_arrow_releases)); }
+/* The release counts so far: c(arrays, schemas). */
+SEXP zu_arrow_releases_c(void)
+{
+    SEXP out = PROTECT(Rf_allocVector(REALSXP, 2));
+    REAL(out)[0] = (double)atomic_load(&zu_arrow_releases);
+    REAL(out)[1] = (double)atomic_load(&zu_arrow_schema_releases);
+    UNPROTECT(1);
+    return out;
+}
+
+/* For the tests: what a consumer does that moves the array out of its
+   handle (#201). It copies the struct into its own, marks the source
+   released by setting `release` to NULL, and later calls the copy's
+   release. Returns how many array releases that made. */
+SEXP zu_arrow_move_c(SEXP xp)
+{
+    struct ArrowArray *a = (struct ArrowArray *)R_ExternalPtrAddr(xp);
+    if (a == NULL || a->release != zu_release_array) Rf_error("zuint: not an array zuint exported");
+    struct ArrowArray moved = *a;
+    a->release = NULL;
+    long before = atomic_load(&zu_arrow_releases);
+    moved.release(&moved);
+    return Rf_ScalarInteger((int)(atomic_load(&zu_arrow_releases) - before));
+}
 
 /* For the tests: has the ArrowArray behind an external pointer been
    released, and release it now (once; a second call does nothing). */
@@ -566,4 +617,26 @@ SEXP zu_arrow_release_c(SEXP xp)
     long before = atomic_load(&zu_arrow_releases);
     if (a && a->release) a->release(a);
     return Rf_ScalarInteger((int)(atomic_load(&zu_arrow_releases) - before));
+}
+
+/* For the tests (#204): an int128 payload written with the byte order
+   `little` (TRUE or FALSE, whatever the machine's), 16 bytes a value, and
+   those bytes read back in the same order. Returns list(bytes, payload). */
+SEXP zu_arrow_byteorder_c(SEXP x, SEXP little_)
+{
+    if (TYPEOF(x) != CPLXSXP) Rf_error("zuint: `x` must be an int128 payload");
+    int little = Rf_asLogical(little_);
+    if (little == NA_LOGICAL) Rf_error("zuint: `little` must be TRUE or FALSE");
+    R_xlen_t n = XLENGTH(x);
+    SEXP bytes = PROTECT(Rf_allocVector(RAWSXP, 16 * n));
+    SEXP back = PROTECT(Rf_allocVector(CPLXSXP, n));
+    for (R_xlen_t i = 0; i < n; i++) {
+        zu_write16_order(RAW(bytes) + 16 * i, zu_get128(COMPLEX(x), i), little);
+        zu_set128(COMPLEX(back), i, zu_read16_order(RAW(bytes) + 16 * i, little));
+    }
+    SEXP out = PROTECT(Rf_allocVector(VECSXP, 2));
+    SET_VECTOR_ELT(out, 0, bytes);
+    SET_VECTOR_ELT(out, 1, back);
+    UNPROTECT(3);
+    return out;
 }

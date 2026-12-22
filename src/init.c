@@ -30,6 +30,8 @@ SEXP zu_from_arrow_small_c(SEXP array, SEXP schema);
 SEXP zu_to_arrow_c(SEXP x, SEXP type);
 SEXP zu_arrow_schema_c(SEXP array);
 SEXP zu_arrow_releases_c(void);
+SEXP zu_arrow_move_c(SEXP);
+SEXP zu_arrow_byteorder_c(SEXP, SEXP);
 SEXP zu_arrow_released_c(SEXP xp);
 SEXP zu_arrow_release_c(SEXP xp);
 SEXP zu_metadata_get_c(SEXP raw, SEXP key);
@@ -84,6 +86,8 @@ static const R_CallMethodDef call_methods[] = {
   {"zu_to_arrow_c", (DL_FUNC) &zu_to_arrow_c, 2},
   {"zu_arrow_schema_c", (DL_FUNC) &zu_arrow_schema_c, 1},
   {"zu_arrow_releases_c", (DL_FUNC) &zu_arrow_releases_c, 0},
+  {"zu_arrow_move_c", (DL_FUNC) &zu_arrow_move_c, 1},
+  {"zu_arrow_byteorder_c", (DL_FUNC) &zu_arrow_byteorder_c, 2},
   {"zu_arrow_released_c", (DL_FUNC) &zu_arrow_released_c, 1},
   {"zu_arrow_release_c", (DL_FUNC) &zu_arrow_release_c, 1},
   {"zu_metadata_get_c", (DL_FUNC) &zu_metadata_get_c, 2},
