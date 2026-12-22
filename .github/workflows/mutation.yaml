@@ -35,5 +35,10 @@ jobs:
         .*/src/zu_parse\.c$
         .*/src/zu_metadata\.c$
         .*/src/zu_fixed\.c$
-      mutant-timeout: 5000
-      timeout-minutes: 90
+      # The warm-up run of the unmutated driver counts against this too: at
+      # 5000 it timed out on 2026-12-22 (run 51176628239), so no mutant ran
+      # and the job was green with nothing tested (#203). The driver's
+      # 200,000 generated inputs take about a second natively at -O0, and
+      # Mull's instrumented build is several times slower.
+      mutant-timeout: 30000
+      timeout-minutes: 240
