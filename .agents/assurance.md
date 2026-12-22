@@ -28,6 +28,17 @@ call to r-actions.
 | fuzz          | done    | fuzz.yaml          |
 | fuzz-reach    | done    | fuzz.yaml          |
 
+The release candidate's runs (Stage 11, #203), on `stage-11-review` at
+590e79a, 2026-12-22, all green: the full profile through the `full-ci`
+label, `R-CMD-check` 51176588903 and `native-checks` 51176588847
+(sanitizers on R-devel, `sanitizers-no-int128`, valgrind, gctorture at
+step 100, rchk, LTO, analyzers, CRAN's special checks); `oracle`
+51176589255 and 51176611187 (a fresh recording equals the fixture);
+`alloc-failure` 51176619572; `fuzz` 51176588988; `fixed.yaml` 51176588953;
+`coverage` 51176585831. `mutation` 51176628239 ran no mutant: the
+driver's warm-up run timed out at the 5000 ms mutant timeout, and the job
+was green; the timeout is 30000 since.
+
 ## Boundaries
 
 One row per boundary the package crosses. An oracle knows the answer:
@@ -87,7 +98,7 @@ cannot apply.
 <!-- markdownlint-disable MD013 -->
 | Object | Sequences | Fork | Unwind | Owner |
 | ------ | --------- | ---- | ------ | ----- |
-| exported Arrow array and schema (`zu_to_arrow_c()`) | tests/testthat/test-arrow.R: read after release is a `zuint_arrow_error`, release runs once, collection releases | n/a: plain `malloc` buffers with no PID-bound resource, which a fork copies | alloc-failure.yaml: each allocation of `tools/alloc-exercise.R` failed in turn, the Arrow export and import included, 22 of them inside zuint (run 46642836980, 2026-12-01) | tests/testthat/test-arrow.R: the finalizer releases the array and its schema exactly once each, counted apart by `zu_arrow_releases_c()` as c(1, 1) (#73, #201); after a consumer moved the array out (`zu_arrow_move_c()`) and released it, the collection releases the schema only, c(0, 1) |
+| exported Arrow array and schema (`zu_to_arrow_c()`) | tests/testthat/test-arrow.R: read after release is a `zuint_arrow_error`, release runs once, collection releases | n/a: plain `malloc` buffers with no PID-bound resource, which a fork copies | alloc-failure.yaml: each allocation of `tools/alloc-exercise.R` failed in turn, the Arrow export and import included, 22 of 498 inside zuint (run 51176619572, 2026-12-22; earlier run 46642836980, 2026-12-01) | tests/testthat/test-arrow.R: the finalizer releases the array and its schema exactly once each, counted apart by `zu_arrow_releases_c()` as c(1, 1) (#73, #201); after a consumer moved the array out (`zu_arrow_move_c()`) and released it, the collection releases the schema only, c(0, 1) |
 <!-- markdownlint-enable MD013 -->
 
 ## Limits
