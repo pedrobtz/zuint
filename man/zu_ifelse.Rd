@@ -79,6 +79,26 @@ raw bits. zuint vectors do not form matrices, and the functions that
 dispatch refuse them with a \code{zuint_unsupported_error}: \code{\%*\%},
 \code{\link[base:crossprod]{base::crossprod()}} and \code{\link[base:tcrossprod]{base::tcrossprod()}} (the last two from R 4.4.0),
 \code{\link[=cbind]{cbind()}}, \code{\link[=rbind]{rbind()}}, \code{\link[=as.matrix]{as.matrix()}}, \code{\link[=aperm]{aperm()}} and \code{\link[=scale]{scale()}}.
+\item A data frame with a zuint column, which none of those methods reach:
+\code{\link[=as.matrix]{as.matrix()}}, \code{\link[=data.matrix]{data.matrix()}}, \code{\link[=t]{t()}}, \code{\link[base:apply]{base::apply()}} over rows,
+\code{\link[base:rowSums]{base::rowSums()}}, \code{\link[base:colSums]{base::colSums()}}, \code{\link[base:rowMeans]{base::rowMeans()}} and
+\code{\link[base:colMeans]{base::colMeans()}} return the raw bits with no condition (#197).
+\item \code{\link[=unique]{unique()}}, \code{\link[=duplicated]{duplicated()}} and \code{\link[=anyDuplicated]{anyDuplicated()}} of a data frame with
+more than one column, and of a list, compare the payloads: rows that
+differ only in a negative \code{int64} value are merged, so
+\code{unique(data.frame(k = int64(c(-1, -2)), g = "a"))} has one row. Use
+\code{vctrs::vec_unique()} or \code{dplyr::distinct()}, which are right.
+\item Functions that are not generic, or dispatch on another argument, and
+compute on the payload: \code{\link[=atan2]{atan2()}}, \code{\link[=choose]{choose()}}, \code{\link[=beta]{beta()}}, \code{\link[=besselJ]{besselJ()}}
+and their kin, \code{\link[=pmax]{pmax()}} and \code{\link[=pmin]{pmin()}} with a base number first,
+\code{\link[=nchar]{nchar()}}, \code{\link[=cat]{cat()}}, \code{\link[=bitwAnd]{bitwAnd()}} and its kin, \code{\link[=tapply]{tapply()}}, \code{\link[=ave]{ave()}},
+\code{\link[=fivenum]{fivenum()}}, \code{\link[=rle]{rle()}}, \code{int64(1):int64(3)} and \code{seq(1, int64(5))}. Some
+return a zuint-classed vector holding a wrong value, such as
+\code{atan2(int64(1), 1)}. Convert with \code{\link[=as.double]{as.double()}} or \code{\link[=as.character]{as.character()}}
+first, and use \code{\link[=seq_zu]{seq_zu()}}.
+\item Control flow reads the payload too: \verb{for (v in x)} iterates over the
+raw bits, \code{switch(int64(2), ...)} picks by them, and \verb{if (NA_int64_)}
+takes the \verb{else} branch. Loop over \code{seq_along(x)} and index.
 \item \code{\link[=as.vector]{as.vector()}} with its default mode \code{"any"}, which \code{matrix()} and
 \code{array()} call, and with mode \code{"list"} returns the raw bits, as before.
 The modes that name a conversion take its method: \code{"character"} is
@@ -104,9 +124,20 @@ its neighbouring value (bit64 pads \code{int64} in base data frames the same
 way). No zuint method is reached.
 
 These pad correctly: \code{rbind()} of data frames with a zuint first column,
-\code{\link[=merge]{merge()}}, \code{vctrs::vec_rbind()} and \code{dplyr::bind_rows()}. With data.table,
-fill and join on \code{as.character()} of the column, or convert the column
-after the operation. An \code{int64} column works natively in data.table.
+\code{\link[=merge]{merge()}}, \code{vctrs::vec_rbind()} and \code{dplyr::bind_rows()}.
+
+Beyond padding, data.table computes on the raw bits of \code{uint64}, \code{int128},
+\code{uint128} and \code{decimal128} columns in every operation that does not call a
+zuint method, and that is most of them (#197): grouped \code{sum()}, \code{min()},
+\code{max()} and \code{mean()} (GForce: \code{sum()} of 2^62 and 2^62 by group is
+4616189618054758400), filters such as \code{d[u == uint64(5)]}, \code{\%in\%},
+\code{merge(by =)} and \verb{on =} joins, \code{.N} by group, \code{unique(by =)},
+\code{uniqueN()}, \code{setorder()}, \code{setkey()}, \code{frank()}, \code{na.omit()} and
+\code{fwrite()}, which writes the payload as a tiny double. Treat every
+data.table operation on those columns as unsupported: convert them with
+\code{as.character()} before and back after. An \code{int64} column works natively
+in data.table, except that a grouped \code{sum()} that overflows is \code{NA}
+without zuint's warning.
 }
 
 \examples{

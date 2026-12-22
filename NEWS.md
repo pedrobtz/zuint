@@ -1,5 +1,33 @@
 # zuint 0.1.0
 
+* Under `options(zuint.double = "allow")`, `checked_*()` and `wrapping_*()`
+  refuse a double that is not a whole value in range with a
+  `zuint_type_error`, as `checked_pow()` refuses a fractional exponent;
+  they had returned the double result (#189).
+* zuarrow's `to =` with a zuint prototype raises one `zuarrow_lossy_*`
+  condition per batch, counting the values on a type's `NA` pattern with
+  the ones out of the prototype's range, and gives DuckDB's
+  `arrow_lossless_conversion` hint for a `UHUGEINT` of 2^127 too (#190). A
+  decimal32, decimal64, decimal256 or scaled decimal128 column is read by
+  its exact value instead of through a double, so `900719925474099301` no
+  longer reads as `900719925474099328`; a non-zero fraction is a lost value
+  (#191).
+* `x[, j]` is a `zuint_type_error`, as `x[i, j]` is; it had returned the
+  whole vector (#192).
+* `log(x, base)`, `signif(x, digits)` and the other `Math` functions read a
+  zuint, `decimal128` or bit64 `integer64` second argument by value; they
+  had read its bits, so `log(int64(8), int64(2))` was `-0.0028` (#193).
+* `seq_zu(from, to, length.out = )` steps across a type's whole range:
+  `length.out = 2` from its minimum to its maximum gave an unclassed error,
+  and `int128` spans wider than 2^127 were refused (#195).
+* `zu_vapply()` reads a bit64 `integer64` `X` by value when bit64 is not
+  loaded (#196).
+* `?zu_ifelse` lists more of what reads the payload (#197): data frames
+  through `as.matrix()`, `rowSums()` and `unique()`, nearly every data.table
+  operation on the types other than `int64`, functions that are not
+  generic, such as `atan2()` and `pmax(0L, x)`, and control flow. The
+  vignette corrects what `dput()` loses.
+
 * `as.vector()` has a method for every zuint class and `decimal128` that
   dispatches on `mode` (#140). `as.vector(x, "character")` is the exact
   text, `"double"` and `"numeric"` are `as.double()` with its precision

@@ -400,9 +400,11 @@ Grows with the stages; `.agents/design.md` §10 has the planned C layout.
   type) came from DuckDB 2.0.1's `typeof()`, and `test-decimal.R`
   compares `+`, `-` and `*` over 121 type pairs with it, and the rounding
   functions over ten types. Probe before changing one.
-- **`c()` and `[<-` of decimals never round.** A value a cut scale, or
-  x's type, cannot hold is `NA` with a `zuint_cast_warning`; only
-  `decimal128(x, p, s)`, the explicit request, rounds (#109). Every new
+- **`c()` and `[<-` of decimals never round a number.** A value a cut
+  scale, or x's type, cannot hold is `NA` with a `zuint_cast_warning`;
+  only `decimal128(x, p, s)`, the explicit request, rounds (#109). Text is
+  the exception design §2.2 decides: it is read as `decimal128()` reads
+  it, rounding, so `c(d, "1.255")` at scale 2 is 1.26 (#197). Every new
   way into a decimal vector goes through `dec_cast_exact()`.
 - **A decimal's `mtfrm()` is its value, not its text.** `match()`,
   `%in%` and `table()` compare it, so it drops trailing fractional zeros
@@ -415,6 +417,13 @@ Add each new one when a stage establishes it.
 
 ## Testing
 
+- **`expect_identical()` and `expect_equal()` compare zuint values by
+  their exact text.** `helper-compare.R` registers a waldo
+  `compare_proxy` for the five classes, and for lists and data frames
+  that hold one, because `identical()` and waldo read every NaN payload
+  as one value: many negative int64 values and the unsigned NAs are NaN
+  patterns (#194). `zu_storage()` results are bare doubles and still
+  compare that way, so compare `as.character()` where it matters.
 - **gmp is the oracle for values.** `helper-oracle.R` gives each type's
   range, edge values, out-of-range values and random fills, computed with
   gmp, and skips without it.
@@ -433,8 +442,9 @@ Add each new one when a stage establishes it.
   four); `fixtures/parse-corpus.PROVENANCE` has the commits and hashes and
   `inst/COPYRIGHTS` the licences. Cases zuint's grammar has no syntax for
   (bases other than 2, 10, 16 and Go's 0) are skipped. Every other
-  difference is a class in the test's `deviations` with a reason and is
-  listed case by case in `expected_deviations`, and zuint must give what the
+  difference is a class in `deviations` with a reason and is listed case
+  by case in `expected_deviations` (both in `helper-parse-corpus.R`, so
+  the suite passes shuffled, #198), and zuint must give what the
   grammar written out with gmp gives for it. A new difference is a bug until
   it is a decision: add it to the list only with the reason.
 - **The round-trip matrix is `test-roundtrip.R`** (design §12): DuckDB,

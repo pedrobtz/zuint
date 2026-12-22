@@ -19,14 +19,14 @@ The type that mixing these vectors in arithmetic, comparison or \code{c()}
 gives. Every step is lossless:
 }
 \details{
-\tabular{ll}{
-   x ⊕ y \tab result \cr
-   integer ⊕ int64 \tab int64 \cr
-   integer ⊕ uint64 \tab uint64 \cr
-   int64 ⊕ uint64 \tab int128 \cr
-   integer, int64 or uint64 ⊕ int128 \tab int128 \cr
-   integer or uint64 ⊕ uint128 \tab uint128 \cr
-   int64 or int128 ⊕ uint128 \tab no common type: an error \cr
+\tabular{lll}{
+   x \tab y \tab result \cr
+   integer \tab int64 \tab int64 \cr
+   integer \tab uint64 \tab uint64 \cr
+   int64 \tab uint64 \tab int128 \cr
+   integer, int64 or uint64 \tab int128 \tab int128 \cr
+   integer or uint64 \tab uint128 \tab uint128 \cr
+   int64 or int128 \tab uint128 \tab no common type: an error \cr
 }
 
 
