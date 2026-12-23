@@ -264,6 +264,8 @@ zu_arrow_count <- function(n) {
 zu_arrow_value <- function(v) {
   if (is.character(v)) {
     encodeString(v, quote = "\"")
+  } else if (is.double(v) && !is.object(v) && is.finite(v)) {
+    zu_double_text(v, "g17")
   } else if (is.double(v) && !is.object(v)) {
     format(v, digits = 17L)
   } else {

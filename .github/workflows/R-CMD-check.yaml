@@ -30,10 +30,13 @@ jobs:
       nold: true
       # The shared four legs plus Windows on R-devel, the combination CRAN's
       # own Windows check runs. Full profile only, like every leg but one.
+      # windows-11-arm because r-universe builds Windows arm64, and only
+      # there is long double a double (#236).
       runners: >-
         [{"os": "macos-latest", "r": "release"},
          {"os": "windows-latest", "r": "release"},
          {"os": "windows-latest", "r": "devel"},
+         {"os": "windows-11-arm", "r": "release"},
          {"os": "ubuntu-latest", "r": "release"},
          {"os": "ubuntu-latest", "r": "oldrel-1"}]
       # No container in the quick profile, to keep a pull request to the

@@ -717,13 +717,9 @@ zu_break_text <- function(breaks) {
         return(as.character(b))
       }
       if (b == round(b)) {
-        return(sprintf("%.0f", 0 + b))
+        return(zu_double_text(0 + b, "whole"))
       }
-      for (digits in 15:17) {
-        s <- sprintf(paste0("%.", digits, "g"), b)
-        if (as.double(s) == b) break
-      }
-      s
+      zu_double_text(b, "shortest")
     },
     ""
   )
