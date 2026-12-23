@@ -19,6 +19,7 @@ SEXP zu_fill_na_c(SEXP x, SEXP type, SEXP where);
 SEXP zu_range_c(SEXP x, SEXP type, SEXP na_rm);
 SEXP zu_have_int128_c(void);
 SEXP zu_format_base_c(SEXP x, SEXP type, SEXP base, SEXP pad);
+SEXP zu_format_double_c(SEXP x, SEXP kind);
 SEXP zu_bitop_c(SEXP op, SEXP x, SEXP y, SEXP type);
 SEXP zu_bitcount_c(SEXP x, SEXP type, SEXP what);
 SEXP zu_arrow_type_c(SEXP schema);
@@ -75,6 +76,7 @@ static const R_CallMethodDef call_methods[] = {
   {"zu_range_c", (DL_FUNC) &zu_range_c, 3},
   {"zu_have_int128_c", (DL_FUNC) &zu_have_int128_c, 0},
   {"zu_format_base_c", (DL_FUNC) &zu_format_base_c, 4},
+  {"zu_format_double_c", (DL_FUNC) &zu_format_double_c, 2},
   {"zu_bitop_c", (DL_FUNC) &zu_bitop_c, 4},
   {"zu_bitcount_c", (DL_FUNC) &zu_bitcount_c, 3},
   {"zu_arrow_type_c", (DL_FUNC) &zu_arrow_type_c, 1},

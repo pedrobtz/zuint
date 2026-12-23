@@ -854,7 +854,7 @@ dec_compare <- function(op, e1, e2, call) {
 # decides. Below it the whole parts compare first, then the fractions:
 # trunc() is monotone, and a fraction has its value's sign. A double's
 # fraction is exact in its full decimal expansion, at most 1074 digits,
-# which sprintf() writes.
+# which zu_double_text() writes.
 dec_compare_double <- function(c, s, v) {
   out <- rep(NA_integer_, length(v))
   ok <- !.Call(zu_is_na_c, c, 3L) & !is.na(v)
@@ -879,7 +879,7 @@ dec_compare_double <- function(c, s, v) {
   # d's fraction at scale s, and v's cut to s digits with a flag for more
   dis <- .Call(zu_dec_rescale_c, di, 0L, 38L, s)[[1L]]
   df <- .Call(zu_dec_arith_c, 2L, zu_bare(d), dis)[[1L]]
-  txt <- sprintf("%.1080f", abs(vf))
+  txt <- zu_double_text(abs(vf), "exact")
   more <- grepl("[1-9]", substring(txt, 3L + s))
   vfs <- if (s == 0L) {
     complex(length(v))
@@ -1028,7 +1028,7 @@ dec_cumsum <- function(x, call) {
 # The exact value of each double as mtfrm() writes a decimal's: every digit
 # of its full expansion, then no trailing zeros. 0.1 is not "0.1".
 dec_double_key <- function(v) {
-  out <- sprintf("%.1080f", v)
+  out <- zu_double_text(v, "exact")
   out <- sub("\\.?0*$", "", out)
   out[out == "-0"] <- "0"
   out[is.na(v)] <- NA_character_

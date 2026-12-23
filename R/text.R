@@ -40,3 +40,14 @@ zu_format_base <- function(x, base, pad, call) {
   names(out) <- names(x)
   out
 }
+
+# A double's text through C's snprintf(), not sprintf() or format(): R for
+# Windows formats through trio, which loses digits from about the 16th
+# significant one where long double is a double (Windows arm64, #236).
+# "exact" is every digit ("%.1080f"), "whole" is "%.0f", "g17" is "%.17g",
+# "shortest" the fewest of 15 to 17 significant digits that read back as
+# the same double. NA where the value is not finite.
+zu_double_text <- function(v, kind) {
+  code <- match(kind, c("exact", "whole", "g17", "shortest")) - 1L
+  .Call(zu_format_double_c, as.double(v), code)
+}
