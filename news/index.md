@@ -2,6 +2,15 @@
 
 ## zuint 0.1.0
 
+- A decimal compares with and matches a double by the double’s exact
+  value on Windows arm64 too, where `decimal128("0.10", 5, 2) == 0.1`
+  was `TRUE`. The double’s digits, and those of
+  [`cut()`](https://rdrr.io/r/base/cut.html)’s break labels and of a
+  value zuarrow could not read, now come from C’s `snprintf()`: R for
+  Windows formats doubles with trio, which loses digits from about the
+  16th significant one where `long double` is a double
+  ([\#236](https://github.com/pedrobtz/zuint/issues/236)).
+
 - Under `options(zuint.double = "allow")`, `checked_*()` and
   `wrapping_*()` refuse a double that is not a whole value in range with
   a `zuint_type_error`, as
