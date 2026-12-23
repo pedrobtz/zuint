@@ -28,6 +28,21 @@ call to r-actions.
 | fuzz          | done    | fuzz.yaml          |
 | fuzz-reach    | done    | fuzz.yaml          |
 
+The release candidate's runs (Stage 11, #203), on `stage-11-review` at
+590e79a, 2026-12-22, all green: the full profile through the `full-ci`
+label, `R-CMD-check` 51176588903 and `native-checks` 51176588847
+(sanitizers on R-devel, `sanitizers-no-int128`, valgrind, gctorture at
+step 100, rchk, LTO, analyzers, CRAN's special checks); `oracle`
+51176589255 and 51176611187 (a fresh recording equals the fixture);
+`alloc-failure` 51176619572; `fuzz` 51176588988; `fixed.yaml` 51176588953;
+`coverage` 51176585831. `mutation` 51176628239 ran no mutant: the
+driver's warm-up run timed out at the 5000 ms mutant timeout, and the job
+was green. At 30000, run 51191313487 (2026-12-22) killed 439 of 621
+mutants (70%): `zu_parse.c` 50 of 53, `zu_metadata.c` 145 of 201,
+`zu_fixed.c` 244 of 367; the survivors are in its `mutation` artifact
+(#215). The valgrind job's timeout is 120 minutes since its run on
+d79baad passed the default 60.
+
 ## Boundaries
 
 One row per boundary the package crosses. An oracle knows the answer:
@@ -72,8 +87,10 @@ fixture's own row is the last one.
 | decimal128 vectors: construction, `+ - *`, rounding, comparison, matching and `c()` | reference implementation: DuckDB 2.0.1's `typeof()` and values (as text) for `+ - *` over 121 pairs of types and each integer kind, for `round()` at ten digit counts, `floor`, `ceil` and `trunc` over ten types, for the running `sum`, `max` and `min`, its casts from text, integers, doubles and decimals, its list common type in `c()`, and its `sum`, `min`, `max` and `avg`; gmp for comparison across scales and against doubles' exact values, and for sums; `==` (itself checked against gmp) for `match()` and `%in%` across scales. Not compared with a reference: `/ %% %/% ^` (base R on `as.double()`), the vctrs common types (hand-written, equal to `c()`'s), and the order (a hand-written text key of each coefficient) | tests/testthat/test-decimal.R |
 | DECIMAL to and from double | reference implementation: DuckDB's casts, bit for bit; Python's correctly rounded division, and zufast's correctly rounded parser under the fuzzer | tests/testthat/test-fixed.R, tools/fixed/diff.py, tools/fuzz/harness.c |
 | `zuint_api_v1`, the C table | the other side: `zuint.h` compiles alone with no R headers; a translation unit resolves the table through `zuint-r.h`; the C binary calls it with no R in the process, from 8 threads at once against one | tests/testthat/test-fixed.R, tools/fixed/fixed.c |
-<!-- markdownlint-enable MD013 -->
+| Arrow C Data import of the decimals zuint does not read itself (decimal32, decimal64, decimal256, a decimal128 with a scale) under a zuint prototype | gmp: values past 2^53 at each width, written by nanoarrow, read as their exact value under every `lossy` policy, a fraction of zeros as a whole value and any other fraction as a lost one (#191) | tests/testthat/test-arrow.R |
+| Arrow 128-bit value layout, both byte orders | test vectors: gmp's little-endian bytes of each value; the big-endian branch run on a little-endian machine, each word reversed, equals the value most significant byte first (#204) | tests/testthat/test-arrow.R |
 | recorded engine answers (`engines.rds`) | reference implementation: the live DuckDB, arrow and nanoarrow, recorded afresh and compared answer by answer; two recordings are identical | .github/workflows/oracle.yaml, tools/oracle/compare.R |
+<!-- markdownlint-enable MD013 -->
 
 ## Objects
 
@@ -85,7 +102,7 @@ cannot apply.
 <!-- markdownlint-disable MD013 -->
 | Object | Sequences | Fork | Unwind | Owner |
 | ------ | --------- | ---- | ------ | ----- |
-| exported Arrow array and schema (`zu_to_arrow_c()`) | tests/testthat/test-arrow.R: read after release is a `zuint_arrow_error`, release runs once, collection releases | n/a: plain `malloc` buffers with no PID-bound resource, which a fork copies | alloc-failure.yaml: each allocation of `tools/alloc-exercise.R` failed in turn, the Arrow export and import included, 22 of them inside zuint (run 46642836980, 2026-12-01) | tests/testthat/test-arrow.R: the finalizer releases unless a consumer moved the struct out, counted by `zu_arrow_releases_c()`, the array's and its schema's, exactly once each (#73) |
+| exported Arrow array and schema (`zu_to_arrow_c()`) | tests/testthat/test-arrow.R: read after release is a `zuint_arrow_error`, release runs once, collection releases | n/a: plain `malloc` buffers with no PID-bound resource, which a fork copies | alloc-failure.yaml: each allocation of `tools/alloc-exercise.R` failed in turn, the Arrow export and import included, 22 of 498 inside zuint (run 51176619572, 2026-12-22; earlier run 46642836980, 2026-12-01) | tests/testthat/test-arrow.R: the finalizer releases the array and its schema exactly once each, counted apart by `zu_arrow_releases_c()` as c(1, 1) (#73, #201); after a consumer moved the array out (`zu_arrow_move_c()`) and released it, the collection releases the schema only, c(0, 1) |
 <!-- markdownlint-enable MD013 -->
 
 ## Limits
@@ -107,4 +124,6 @@ One row per limit the package enforces. "Straddled by" is the test of
 | decimal `sum()` and `cumsum()` in DECIMAL(38, s) | decimal digits | tests/testthat/test-decimal.R (10^38 - 1 exactly, 10^38, and 1.2 * 10^38 inside int128; a running sum past 38 digits) |
 | DECIMAL precision 1 to 38, scale 0 to p | decimal digits | tests/testthat/test-fixed.R (precision 0, 1, 37, 38, 39; scale -1, p - 1, p, p + 1; 10^38 - 1 and 10^38 at scale 0, and their halfway point) |
 | a DECIMAL(p, s) value | decimal digits | tests/testthat/test-fixed.R (10^p - 1 against 10^p for every width class, parsed, formatted and rescaled; rescaling at 128 bits), tools/fixed/diff.py (the same edges, weighted) |
+| Arrow array offset + length, `INT64_MAX / 16` (#81) | elements | tests/testthat/test-guards.R: a length of `INT64_MAX / 16 + 1` at offset 0, and offsets of `INT64_MAX / 16` and `INT64_MAX - 1`, refused for 8- and 16-byte values (#202); at and below the bound n/a: needs exabyte buffers |
+| `seq_zu()` length `.Machine$integer.max` | elements | tests/testthat/test-reduce.R: `length.out = 2^31`, a `to`/`by` span of 2^31 elements and `to` with `length.out = 2^31` refused for every type (#202); 2^31 - 1 n/a: allocates 16 GiB |
 <!-- markdownlint-enable MD013 -->

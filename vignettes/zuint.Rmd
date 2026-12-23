@@ -144,7 +144,11 @@ anything that reads one, gets them back exactly:
 ```{r, eval = engines}
 f <- tempfile(fileext = ".arrow")
 arrow_write(df, f)
-identical(arrow_read(f), df)
+back <- arrow_read(f)
+# compare types and exact text: identical() reads two payloads that are
+# both NaN patterns as doubles, such as int64(-1) and int64(-2), as equal
+identical(lapply(back, class), lapply(df, class))
+identical(lapply(back, as.character), lapply(df, as.character))
 ```
 
 A value equal to a type's `NA` bit pattern, such as `UINT64_MAX` in a
@@ -161,6 +165,9 @@ bits as numbers. The ones you meet first:
 * `sapply()`, `unlist()` and `tapply()` drop the class of what they
   collect: use `zu_vapply()`, or `do.call(c, list)`.
 * `ifelse()` builds its answer from `yes` and `no` without their class.
+* `as.matrix()`, `rowSums()` and `unique()` of a data frame, data.table's
+  grouping, joins and `fwrite()`, and functions that are not generic, such
+  as `atan2()` and `pmax(0L, x)`, read the payload: `?zu_ifelse` lists them.
 
 `zu_ifelse()` and `zu_vapply()` keep the type:
 
@@ -169,6 +176,7 @@ x <- int64(c("-9223372036854775807", "5"))
 zu_ifelse(x > 0L, x, int64(0))
 ```
 
-For the same reason, `serialize(ascii = TRUE)` and `dput()` do not keep the
-values of negative `int64` numbers or of `NA`; R's default binary
-serialization does.
+For the same reason, `serialize(ascii = TRUE)` and `dput()` keep neither
+negative `int64` numbers, nor `NA`, nor large positive ones: both write the
+payload as a decimal double, so `dput(int64("9007199254740993"))` reads back
+as 9007199254740984. R's default binary serialization keeps every value.

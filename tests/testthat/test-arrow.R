@@ -162,14 +162,26 @@ test_that("a zuint prototype gives its type or follows the lossy policy (#167)",
           expect_s3_class(got$value, "zuarrow_lossy_error")
           expect_identical(got$value$column, "x", label = label)
           expect_identical(got$warnings, character(), label = label)
+          # every value lost is counted, the NA patterns with the rest (#190)
+          msg <- conditionMessage(got$value)
+          expect_match(
+            msg,
+            sprintf(": %d value", sum(lost)),
+            fixed = TRUE,
+            label = label
+          )
+          if (k == "UHUGEINT default" && type == "uint128") {
+            expect_match(msg, "arrow_lossless_conversion", label = label)
+          }
         } else {
           expect_identical(exactly(got$value), exactly(want), label = label)
+          # one warning for the batch, whatever was lost (#190)
           warned <- if (any(lost) && lossy == "warn") {
             "zuarrow_lossy_warning"
           } else {
             character()
           }
-          expect_identical(unique(got$warnings), warned, label = label)
+          expect_identical(got$warnings, warned, label = label)
         }
       }
       # the rows the type holds read exactly under every policy, silently
@@ -293,9 +305,23 @@ test_that("an exported array is released when collected", {
   before <- settled_releases()
   a <- zu_arrow_from(int64(1:3))
   rm(a)
-  # exactly one release of the array and one of its schema (#73): a double
-  # release would also move the count
-  expect_identical(settled_releases() - before, 2)
+  # exactly one release of the array and one of its schema (#73), counted
+  # apart: two of the array and none of the schema would also make 2 (#201)
+  expect_identical(settled_releases() - before, c(1, 1))
+})
+
+test_that("an array a consumer moved out is not released again (#201)", {
+  before <- settled_releases()
+  a <- zu_arrow_from(int64(1:3))
+  # the consumer's copy is released by the consumer, once
+  expect_identical(.Call(zu_arrow_move_c, a), 1L)
+  expect_true(.Call(zu_arrow_released_c, a))
+  moved <- settled_releases()
+  expect_identical(moved - before, c(1, 0))
+  rm(a)
+  # the collection releases the schema only: the moved array is not the
+  # handle's any more
+  expect_identical(settled_releases() - moved, c(0, 1))
 })
 
 test_that("an exported array carries its schema in the r.h layout", {
@@ -694,4 +720,142 @@ test_that("the extension's JSON must be valid JSON throughout (#154)", {
   expect_identical(type_of(paste0(ok, "}"), "d:5,2"), 3L)
   expect_identical(type_of(paste0(ok, "}"), "d:38,0,256"), NA_integer_)
   expect_identical(type_of(paste0(ok, "}"), "w:8"), NA_integer_)
+})
+
+test_that("a decimal zuint does not read itself is cast by its exact value (#191)", {
+  skip_without_zuarrow()
+  skip_if_not_installed("gmp")
+  # two's complement, little-endian, in w bytes
+  le <- function(v, w) {
+    z <- gmp::as.bigz(v) %% gmp::as.bigz(2)^(8 * w)
+    out <- raw(w)
+    for (i in seq_len(w)) {
+      out[[i]] <- as.raw(as.integer(z %% 256))
+      z <- z %/% 256
+    }
+    out
+  }
+  read <- function(format, w, coef, proto, lossy) {
+    bytes <- arrow_bytes(
+      "decimal_raw_bytes",
+      format = format,
+      n = length(coef),
+      data = unlist(lapply(coef, le, w = w))
+    )
+    warnings <- 0L
+    value <- withCallingHandlers(
+      tryCatch(
+        zuarrow::arrow_read(bytes, to = list(x = proto), lossy = lossy)$x,
+        error = function(e) e
+      ),
+      zuarrow_lossy_warning = function(w) {
+        warnings <<- warnings + 1L
+        invokeRestart("muffleWarning")
+      }
+    )
+    list(value = value, warnings = warnings)
+  }
+  cases <- list(
+    # zuarrow's double rounds this to 900719925474099328
+    list("d:18,0,64", 8, c("1", "900719925474099301"), int64(), lost = 0),
+    list("d:18,0,64", 8, c("1", "900719925474099301"), uint128(), lost = 0),
+    list("d:9,0,32", 4, "-123456789", int64(), lost = 0),
+    list("d:9,0,32", 4, "-123456789", uint64(), lost = 1),
+    list(
+      "d:40,0,256",
+      32,
+      "1000000000000000000000000000001",
+      int128(),
+      lost = 0
+    ),
+    list(
+      "d:40,0,256",
+      32,
+      "1000000000000000000000000000001",
+      int64(),
+      lost = 1
+    ),
+    # 1.00, 9007199254740993.00 and -1.50: whole values by value, a fraction
+    # lost
+    list(
+      "d:20,2",
+      16,
+      c("100", "900719925474099300", "-150"),
+      int64(),
+      lost = 1,
+      want = c("1", "9007199254740993", NA)
+    )
+  )
+  for (case in cases) {
+    format <- case[[1L]]
+    proto <- case[[4L]]
+    type <- sub("^zu_", "", class(proto)[[1L]])
+    want <- if (is.null(case$want)) {
+      ifelse(oracle_fits(type, case[[3L]]), case[[3L]], NA)
+    } else {
+      case$want
+    }
+    label <- paste(format, type)
+    for (lossy in c("allow", "warn", "error", "character")) {
+      got <- read(format, case[[2L]], case[[3L]], proto, lossy)
+      if (case$lost > 0 && lossy %in% c("error", "character")) {
+        expect_s3_class(got$value, "zuarrow_lossy_error")
+        expect_match(
+          conditionMessage(got$value),
+          sprintf(": %d value", case$lost),
+          fixed = TRUE,
+          label = label
+        )
+      } else {
+        expect_identical(
+          got$value,
+          zu_ctor(type)(want),
+          label = paste(label, lossy)
+        )
+        expect_identical(
+          got$warnings,
+          if (case$lost > 0 && lossy == "warn") 1L else 0L,
+          label = paste(label, lossy)
+        )
+      }
+    }
+  }
+})
+
+test_that("the 128-bit Arrow values are laid out right in both byte orders (#204)", {
+  skip_if_not_installed("gmp")
+  # the word reversal below models a big-endian machine from a little one
+  skip_if(.Platform$endian != "little", "the host is big-endian")
+  v <- c(
+    "1",
+    "-2",
+    "18446744073709551616",
+    "-170141183460469231731687303715884105727",
+    "170141183460469231731687303715884105727",
+    "1234567890123456789012345678901234567"
+  )
+  # the value's bytes, least significant first, from gmp
+  le <- function(s) {
+    z <- gmp::as.bigz(s) %% gmp::as.bigz(2)^128
+    out <- raw(16)
+    for (i in 1:16) {
+      out[[i]] <- as.raw(as.integer(z %% 256))
+      z <- z %/% 256
+    }
+    out
+  }
+  want_le <- unlist(lapply(v, le))
+  p <- zu_bare(int128(v))
+  little <- .Call(zu_arrow_byteorder_c, p, TRUE)
+  expect_identical(little[[1L]], want_le)
+  expect_identical(zu_new(little[[2L]], 3L), int128(v))
+  # The big-endian branch run here: each 8-byte word goes through memcpy in
+  # this machine's order, so reversing each word gives what a big-endian
+  # machine writes, the value most significant byte first.
+  big <- .Call(zu_arrow_byteorder_c, p, FALSE)
+  words <- split(big[[1L]], rep(seq_len(length(big[[1L]]) / 8), each = 8))
+  as_big_endian <- unlist(lapply(words, rev), use.names = FALSE)
+  want_be <- unlist(lapply(v, function(s) rev(le(s))))
+  expect_identical(as_big_endian, want_be)
+  expect_identical(zu_new(big[[2L]], 3L), int128(v))
 })

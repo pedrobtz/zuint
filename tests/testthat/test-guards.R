@@ -64,6 +64,30 @@ test_that("the Arrow import refuses a malformed array as a zuint_arrow_error", {
     .Call(zu_arrow_corrupt_c, a, what)
     expect_error(to(a, zu_arrow_tag(a), "error"), class = "zuint_arrow_error")
   }
+  # a length one past the byte bound, at offset 0 (#199); at the bound
+  # itself the array would need exabyte buffers, so it is not reachable
+  for (x in list(int64(c(1, 2)), uint128(c(1, 2)))) {
+    a <- zu_arrow_from(x)
+    .Call(zu_arrow_corrupt_c, a, 8L)
+    expect_error(to(a, zu_arrow_tag(a), "error"), class = "zuint_arrow_error")
+  }
+  # a dictionary-encoded array with int64 indices, format `l`, is refused,
+  # not read as its indices (#27), and so is a schema with children (#199)
+  for (what in 9:10) {
+    a <- zu_arrow_from(int64(c(1, 2)))
+    .Call(zu_arrow_corrupt_c, a, what)
+    expect_error(
+      .Call(zu_from_arrow_c, a, zu_arrow_tag(a), FALSE),
+      if (what == 9L) "dictionary-encoded" else "has children"
+    )
+  }
+  # fixed-size binary with no extension is not a zuint type (#199)
+  a <- zu_arrow_from(int128(c(1, 2)))
+  .Call(zu_arrow_metadata_c, a, as.raw(c(0, 0, 0, 0)))
+  expect_error(
+    .Call(zu_from_arrow_c, a, zu_arrow_tag(a), FALSE),
+    "fixed-size binary maps to a zuint type only"
+  )
   # an empty array needs no data buffer
   a <- zu_arrow_from(int64())
   .Call(zu_arrow_corrupt_c, a, 4L)

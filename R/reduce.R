@@ -525,29 +525,25 @@ zu_seq_between <- function(from, to, n, code, call) {
     return(from)
   }
   down <- to < from
-  # |to - from| in a type that holds it: int128 for the 64-bit types
-  wide <- if (code %in% c(1L, 2L)) 3L else code
-  hi <- zu_cast(if (down) from else to, wide, call = call)
-  lo <- zu_cast(if (down) to else from, wide, call = call)
-  d <- withCallingHandlers(
-    hi - lo,
-    zuint_overflow_warning = function(w) {
-      zu_abort(
-        "The distance from `from` to `to` is too wide for `length.out`.",
-        "type",
-        call = call
-      )
-    }
-  )
+  hi <- if (down) from else to
+  lo <- if (down) to else from
   m <- as.integer(n) - 1L
-  if (!(d %% m == 0L)) {
+  if (m == 1L) {
+    # the two ends, whose distance the type may not hold (#195)
+    return(c(from, to))
+  }
+  # (hi - lo) / m without forming hi - lo, which may not fit the type: with
+  # a = q_a * m + r_a (floor division, 0 <= r < m), the step is whole when
+  # r_hi == r_lo and is then q_hi - q_lo, at most (max - min) / 2, which
+  # the type holds (#195)
+  if (!(hi %% m == lo %% m)) {
     zu_abort(
       "The step from `from` to `to` in `length.out` values is not whole.",
       "type",
       call = call
     )
   }
-  step <- zu_cast(d %/% m, code, call = call)
+  step <- (hi %/% m) - (lo %/% m)
   if (step == 0L) {
     return(rep(from, length.out = n))
   }

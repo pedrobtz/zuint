@@ -173,6 +173,31 @@ opaque_bytes <- function(json, storage) {
   readBin(path, "raw", file.size(path))
 }
 
+# nanoarrow's IPC stream of one column `x` of decimal `format` (such as
+# "d:18,0,64" or "d:40,0,256"), `n` values whose little-endian bytes are
+# `data`, for the decimals zuint does not read itself (#191).
+decimal_raw_bytes <- function(format, n, data) {
+  type <- nanoarrow::nanoarrow_schema_modify(
+    nanoarrow::na_decimal128(38L, 0L),
+    list(format = format)
+  )
+  col <- nanoarrow::nanoarrow_array_init(type)
+  col <- nanoarrow::nanoarrow_array_modify(
+    col,
+    list(length = n, null_count = 0, buffers = list(NULL, data)),
+    validate = FALSE
+  )
+  batch <- nanoarrow::nanoarrow_array_modify(
+    nanoarrow::nanoarrow_array_init(nanoarrow::na_struct(list(x = type))),
+    list(length = n, null_count = 0, children = list(x = col)),
+    validate = FALSE
+  )
+  path <- tempfile(fileext = ".arrows")
+  on.exit(unlink(path))
+  nanoarrow::write_nanoarrow(batch, path)
+  readBin(path, "raw", file.size(path))
+}
+
 # nanoarrow's IPC stream of one column `x` of a small integer type ("c",
 # "C", "s", "S", "i" or "I") holding `values`, doubles that are exact.
 int_bytes <- function(format, values) {

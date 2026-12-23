@@ -521,3 +521,31 @@ test_that("a zuint count is read as the number it stands for (#153)", {
     class = "zuint_cast_warning"
   )
 })
+
+test_that("x[, j] and x[, j, k] are errors, as x[i, j] is (#192)", {
+  for (type in zu_vector_types) {
+    x <- zu_ctor(type)(1:6)
+    expect_error(x[, 3], class = "zuint_type_error", label = type)
+    expect_error(x[, 1, 2], class = "zuint_type_error", label = type)
+    expect_error(x[, "a"], class = "zuint_type_error", label = type)
+    expect_error(x[1, 3], class = "zuint_type_error", label = type)
+    # a missing index alone is the whole vector, names kept
+    names(x) <- letters[1:6]
+    expect_identical(x[], x, label = type)
+  }
+})
+
+test_that("growing by exactly one element pads the new slot with NA (#200)", {
+  for (type in zu_vector_types) {
+    x <- zu_ctor(type)(1:3)
+    length(x) <- 4
+    expect_identical(as.character(x), c("1", "2", "3", NA), label = type)
+    expect_identical(is.na(x), c(FALSE, FALSE, FALSE, TRUE), label = type)
+    y <- zu_ctor(type)(1:3)
+    y[[5]] <- 1L
+    expect_identical(as.character(y), c("1", "2", "3", NA, "1"), label = type)
+    z <- zu_ctor(type)(1:3)
+    z[5] <- 1L
+    expect_identical(as.character(z), c("1", "2", "3", NA, "1"), label = type)
+  }
+})

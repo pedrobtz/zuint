@@ -112,41 +112,68 @@ zu_arrow_to <- function(target) {
       # make INT32_MIN NA (#155); any other format through zuarrow, such as
       # a double under `to = int64()`, then cast as the caller asked
       res <- zu_arrow_try(.Call(zu_from_arrow_small_c, array, schema), call)
-      x <- if (is.null(res)) {
-        zuarrow::arrow_to_r(array, lossy = lossy)
-      } else {
+      x <- if (!is.null(res)) {
         zu_new(res[[1L]], 1L)
+      } else if (startsWith(zu_arrow_format(schema), "d:")) {
+        zu_arrow_decimal_text(array)
+      } else {
+        zuarrow::arrow_to_r(array, lossy = lossy)
       }
       return(zu_arrow_cast(x, target, schema, lossy, call))
     }
     wide <- !is.na(target) && target > 2L
     res <- zu_arrow_try(.Call(zu_from_arrow_c, array, schema, wide), call)
-    if (res[[2L]] > 0) {
-      zu_arrow_lost(
-        schema,
-        lossy,
-        res[[2L]],
-        sprintf(
-          "%s %s %s, the bit pattern of %s's NA",
-          zu_arrow_count(res[[2L]]),
-          if (res[[2L]] == 1) "equals" else "equal",
-          zu_sentinel_value(code),
-          zu_types[[code]]
-        ),
-        sprintf(
-          "%s equal to %s, the bit pattern of %s's NA, read as NA",
-          zu_arrow_count(res[[2L]]),
-          zu_sentinel_value(code),
-          zu_types[[code]]
-        )
-      )
-    }
+    n <- res[[2L]]
     x <- zu_new(res[[1L]], res[[3L]])
     if (is.na(target) || res[[3L]] == target) {
+      if (n > 0) {
+        zu_arrow_lost(
+          schema,
+          lossy,
+          n,
+          sprintf(
+            "%s %s %s",
+            zu_arrow_count(n),
+            if (n == 1) "equals" else "equal",
+            zu_sentinel_text(code)
+          ),
+          sprintf(
+            "%s equal to %s, read as NA",
+            zu_arrow_count(n),
+            zu_sentinel_text(code)
+          )
+        )
+      }
       return(x)
     }
-    zu_arrow_cast(x, target, schema, lossy, call)
+    # the sentinel values and the cast's losses are one batch's: one
+    # condition with the total (#190)
+    zu_arrow_cast(x, target, schema, lossy, call, sentinel = c(n, code))
   }
+}
+
+# A decimal column zuint does not read itself (decimal32, decimal64,
+# decimal256, a decimal128 with a scale), as zuarrow's exact text: the cast
+# then reads its value exactly, where zuarrow's double would round (#191).
+# A fraction of zeros is a whole value; any other fraction stays, and the
+# cast counts it as lost.
+zu_arrow_decimal_text <- function(array) {
+  x <- zuarrow::arrow_to_r(array, lossy = "character")
+  if (!is.character(x)) {
+    # zuarrow gave an exact R form of its own
+    return(x)
+  }
+  x <- as.vector(x)
+  sub("^(-?[0-9]+)[.]0+$", "\\1", x)
+}
+
+# "-9223372036854775808, the bit pattern of int64's NA".
+zu_sentinel_text <- function(code) {
+  sprintf(
+    "%s, the bit pattern of %s's NA",
+    zu_sentinel_value(code),
+    zu_types[[code]]
+  )
 }
 
 zu_arrow_from <- function(x) {
@@ -155,7 +182,10 @@ zu_arrow_from <- function(x) {
 
 # x, a column as read, cast to type `code`. A value the type cannot hold is
 # NA, and zuarrow's policy applies to it, never zuint's cast warning (#167).
-zu_arrow_cast <- function(x, code, schema, lossy, call) {
+# `sentinel` is c(count, type code) of the values the import already lost
+# on the NA pattern of x's own type: they are reported with the cast's, in
+# the one condition of the batch (#190).
+zu_arrow_cast <- function(x, code, schema, lossy, call, sentinel = c(0, 0)) {
   kind <- zu_kind(x)
   if (is.na(kind)) {
     # not a vector zuint converts, such as a date: zuint's type error
@@ -163,7 +193,9 @@ zu_arrow_cast <- function(x, code, schema, lossy, call) {
   }
   res <- zu_convert(x, kind, code)
   out <- zu_new(res[[1L]], code)
-  n <- res[[2L]]
+  n_cast <- res[[2L]]
+  n_sent <- sentinel[[1L]]
+  n <- n_cast + n_sent
   if (n == 0 || lossy == "allow") {
     return(out)
   }
@@ -184,17 +216,39 @@ zu_arrow_cast <- function(x, code, schema, lossy, call) {
       "`SET arrow_lossless_conversion = true`."
     )
   }
-  zu_arrow_lost(
-    schema,
-    lossy,
-    n,
+  what <- if (n_sent == 0) {
     sprintf(
       "%s can't be held by %s%s %s",
       zu_arrow_count(n),
       type,
       if (n == 1) ":" else ", the first",
       zu_arrow_value(first)
-    ),
+    )
+  } else if (n_cast == 0) {
+    sprintf(
+      "%s can't be held by %s: %s %s",
+      zu_arrow_count(n),
+      type,
+      if (n == 1) "it equals" else "they equal",
+      zu_sentinel_text(sentinel[[2L]])
+    )
+  } else {
+    sprintf(
+      "%s can't be held by %s: %s %s %s; of the other %s, the first is %s",
+      zu_arrow_count(n),
+      type,
+      format(n_sent, scientific = FALSE),
+      if (n_sent == 1) "equals" else "equal",
+      zu_sentinel_text(sentinel[[2L]]),
+      format(n_cast, scientific = FALSE),
+      zu_arrow_value(first)
+    )
+  }
+  zu_arrow_lost(
+    schema,
+    lossy,
+    n,
+    what,
     sprintf("%s that %s can't hold, read as NA", zu_arrow_count(n), type),
     hint
   )

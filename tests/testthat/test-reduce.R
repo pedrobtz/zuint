@@ -8,9 +8,16 @@ test_that("sum is type stable: exact, or NA with a warning when it does not fit"
   # a total that passes beyond the range and comes back is exact
   max128 <- "170141183460469231731687303715884105727"
   expect_identical(sum(int128(c(max128, "1", "-1"))), int128(max128))
+  # an exact total on the NA pattern is an overflow; one below it is not.
+  # This compared NaN payloads before #194, and expected NA for both.
+  expect_warning(
+    s <- sum(uint128(c("340282366920938463463374607431768211454", "1"))),
+    class = "zuint_overflow_warning"
+  )
+  expect_identical(s, uint128(NA))
   expect_identical(
     sum(uint128(c("340282366920938463463374607431768211454", "1")) - 1L),
-    uint128(NA)
+    uint128("340282366920938463463374607431768211453")
   )
   for (type in zu_all_types) {
     v <- oracle_random(type, 40, seed = 6)
@@ -556,14 +563,18 @@ test_that("seq_zu() with to and length.out is exact at the ends of the range (#1
       "0"
     ))
   )
-  # a distance int128 cannot hold is refused, not wrapped
-  expect_error(
+  # a distance int128 cannot hold, stepped exactly (#195)
+  expect_identical(
     seq_zu(
       int128("-100000000000000000000000000000000000000"),
       int128("100000000000000000000000000000000000000"),
       length.out = 3
     ),
-    class = "zuint_type_error"
+    int128(c(
+      "-100000000000000000000000000000000000000",
+      "0",
+      "100000000000000000000000000000000000000"
+    ))
   )
   # cut()'s breaks: 1, 2.5, 4 has no whole step
   expect_error(
@@ -709,4 +720,60 @@ test_that("zu_match() takes one nomatch, truncated as base R does (#163)", {
   d <- decimal128("1.5", 5, 1)
   expect_identical(zu_match(d, d + 1L, nomatch = 2.9), 2L)
   expect_error(zu_match(d, d, nomatch = c(7L, 8L)), class = "zuint_type_error")
+})
+
+test_that("seq_zu(length.out =) spans each type's full range (#195)", {
+  for (type in zu_all_types) {
+    r <- oracle_range(type)
+    mk <- zu_ctor(type)
+    lo <- mk(as.character(r$min))
+    hi <- mk(as.character(r$max))
+    mid <- as.character((r$min + r$max) / 2)
+    for (n in 2:3) {
+      want <- if (n == 2L) c(lo, hi) else c(lo, mk(mid), hi)
+      expect_identical(seq_zu(lo, hi, length.out = n), want, label = type)
+      expect_identical(seq_zu(hi, lo, length.out = n), rev(want), label = type)
+    }
+    # a span the count does not divide is refused with a class
+    expect_error(
+      seq_zu(lo, hi, length.out = 4),
+      class = "zuint_type_error",
+      label = type
+    )
+  }
+})
+
+test_that("seq_zu() refuses a sequence past .Machine$integer.max elements (#202)", {
+  # 2^31 - 1 elements would allocate 16 GiB, so only the side past the
+  # limit is run; every path that reaches it
+  n <- .Machine$integer.max + 1
+  for (type in zu_all_types) {
+    mk <- zu_ctor(type)
+    expect_error(
+      seq_zu(mk(1), length.out = n),
+      class = "zuint_type_error",
+      label = type
+    )
+    expect_error(
+      seq_zu(mk(1), mk(n), by = 1L),
+      class = "zuint_type_error",
+      label = type
+    )
+    expect_error(
+      seq_zu(mk(1), mk(5), length.out = n),
+      class = "zuint_type_error",
+      label = type
+    )
+    # `to` with length.out must be one non-missing value
+    expect_error(
+      seq_zu(mk(1), mk(NA), length.out = 3),
+      class = "zuint_type_error",
+      label = type
+    )
+    expect_error(
+      seq_zu(mk(1), mk(c(4, 5)), length.out = 3),
+      class = "zuint_type_error",
+      label = type
+    )
+  }
 })

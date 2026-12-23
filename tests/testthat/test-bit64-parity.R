@@ -195,6 +195,8 @@ test_that("a plain integer64 operand reads as its values with bit64 absent (#150
   expect_identical(v$seq_by, zu_storage(int64(c(1, 0, -1))))
   expect_identical(v$seq_len, zu_storage(int64(1:3)))
   expect_identical(v$round, zu_storage(int64(1200)))
+  expect_identical(v$vapply, zu_storage(int64(c(-1, NA, 3)))) # #196
+  expect_identical(v$dec_vapply, c("-1.00", NA))
   expect_identical(v$dec_cmp, c(NA, TRUE, FALSE))
   expect_identical(v$dec_lt, c(NA, TRUE, TRUE))
   expect_identical(v$dec_match, c(2L, 1L))

@@ -1,0 +1,13 @@
+.libPaths(c(Sys.getenv("ZLIB"), .libPaths()))
+reg <- function() { r <- zuarrow::arrow_registry(); paste(sprintf("%s[%s|%s]", r$key, r$class, r$package), collapse = " ") }
+loadNamespace("zuint"); loadNamespace("zuarrow"); cat("both:", reg(), "\n")
+a <- nanoarrow::as_nanoarrow_array(bit64::as.integer64(c("9007199254740993", "5")))
+print(zuarrow::arrow_to_r(a))
+unloadNamespace("zuint"); cat("zuint unloaded:", reg(), "| zuint loaded:", isNamespaceLoaded("zuint"), "| dll:", "zuint" %in% names(getLoadedDLLs()), "\n")
+unloadNamespace("zuarrow"); loadNamespace("zuarrow")
+cat("zuarrow reloaded, zuint loaded:", isNamespaceLoaded("zuint"), "| registry:", reg(), "\n")
+cat("hooks:", length(getHook(packageEvent("zuarrow", "onLoad"))), "\n")
+r <- tryCatch(zuarrow::arrow_to_r(a), error = function(e) paste("ERROR<", class(e)[1], ">", conditionMessage(e)))
+print(r); print(class(r)); cat("zuint loaded now:", isNamespaceLoaded("zuint"), "\n")
+r <- tryCatch(zuarrow::arrow_to_r(a, lossy = "allow"), error = function(e) paste("ERROR<", class(e)[1], ">", conditionMessage(e)))
+print(r); print(class(r))

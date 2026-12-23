@@ -921,7 +921,7 @@ dec_math <- function(x, ...) {
       dec_new(out, dec_p(x), dec_s(x))
     },
     {
-      out <- do.call(.Generic, list(dec_as_double(x), ...))
+      out <- do.call(.Generic, c(list(dec_as_double(x)), zu_math_args(...)))
       names(out) <- names(x)
       out
     }

@@ -414,7 +414,10 @@ fixed-point is a small layer on top.
   `scale()`), and so does the `Complex` group (`Conj()`, `Re()`, `Im()`,
   `Mod()`, `Arg()`; #152). `matrix()`, `array()`, `outer()` and `diag()`
   do not dispatch and cannot be intercepted; they return the raw bits, as
-  `ifelse()` does, and `?zu_ifelse` says so (2026-11-28, #160).
+  `ifelse()` does, and `?zu_ifelse` says so (2026-11-28, #160). Neither can
+  the functions that take a data frame with a zuint column (`as.matrix()`,
+  `data.matrix()`, `t()`, `apply()`, `rowSums()` and its kin): the refusal
+  is for a zuint vector, and a data frame returns the raw bits (#197).
 
 ## 4. Types and representation
 
@@ -513,7 +516,14 @@ Subclassing `integer64` has two consequences the implementation must handle:
     methods, and any other mode is a `zuint_unsupported_error`;
   - `match()`, `%in%`, `table()`, `merge()` and the set functions of a zuint
     vector against a bare double or logical (§7);
-  - row growth of data frames and data.table's fills (§9).
+  - row growth of data frames and data.table's fills (§9);
+  - `unique()`, `duplicated()` and `anyDuplicated()` of a data frame with
+    several columns, or of a list, which compare payloads (#197);
+  - functions that are not generic and compute on the payload: `atan2()`,
+    `choose()`, `beta()`, the Bessel functions, `pmax()`/`pmin()` with a
+    base number first, `nchar()`, `cat()`, `bitwAnd()`, `tapply()`,
+    `ave()`, `fivenum()`, `rle()`, `:` and `seq()` with a base `from`, and
+    control flow (`for`, `switch()`, `if`); `?zu_ifelse` lists them.
   `cut()` has a method (§7).
 - **A bare number meets a zuint vector as text in base `match()`.**
   Decided 2026-11-28 (#149): base `match()` applies `mtfrm()` to the
@@ -850,7 +860,7 @@ handler error about the schema or the array is a `zuint_arrow_error`
 | Arrow | through zuarrow (§9.4): `int64` ↔ int64, `uint64` ↔ uint64, `arrow.opaque` hugeint/uhugeint ↔ int128/uint128; `decimal128(p, 0)` → int128 only under a zuint prototype: its bits with `to = int128()`, its value cast to any other (#167). `decimal128(p, s>0)` has no zuint reader: the Arrow mapping of zuint's `decimal128` class waits (§2.2, §15). arrow R today converts uint64, uint32 and decimal128 to double. Since Stage 9 zuint registers no methods on arrow's generics |
 | DuckDB | BIGINT ↔ int64, UBIGINT ↔ uint64, HUGEINT ↔ int128, UHUGEINT ↔ uint128, via DuckDB's Arrow export and zuarrow: `SET arrow_lossless_conversion = true`, since the default export loses UHUGEINT values ≥ 2¹²⁷ (§9.1), then `zuarrow::arrow_to_r(DBI::dbGetQueryArrow(con, sql))`. The former `zu_duckdb_query()` and `zu_duckdb_register()` are gone (Stage 9). Today the R client's `bigint` option accepts only `"numeric"` and `"integer64"`; HUGEINT and UHUGEINT always arrive as doubles |
 | nanoarrow | zuarrow reads and writes nanoarrow handles; zuint registers no nanoarrow methods since Stage 9. Today `convert_array(uint64_array, bit64::integer64())` clamps 2⁶³ and above to 2⁶³ − 1 |
-| data.table | int64 works natively. Other types: `as.character()` or `as_integer64()` before keyed joins; documented. data.table pads `uint64`, `int128` and `uint128` columns with R's NA bits, a valid value, in `rbindlist(fill = TRUE)`, `d[c(1, NA)]`, `shift()` and `:= NA`, and groups a `uint64` NA with its neighbour (decided 2026-11-28, #162; §4.1) |
+| data.table | int64 works natively (a grouped `sum()` that overflows is `NA` without zuint's warning). Other types: every operation that does not call a zuint method reads the raw bits, not only keyed joins: GForce `sum`/`min`/`max`/`mean` by group, filters, `%in%`, joins, `unique(by =)`, `uniqueN()`, `setorder()`/`setkey()`/`frank()`, `na.omit()`, `fwrite()` (#197); convert with `as.character()` before and after; documented. data.table pads `uint64`, `int128` and `uint128` columns with R's NA bits, a valid value, in `rbindlist(fill = TRUE)`, `d[c(1, NA)]`, `shift()` and `:= NA`, and groups a `uint64` NA with its neighbour (decided 2026-11-28, #162; §4.1) |
 | vctrs / dplyr / tibble | `vec_ptype2`/`vec_cast`/`vec_proxy` registered lazily; `vec_proxy` returns the payload for exact equality and ordering |
 
 ### 9.3 Upstream adoption (the real distribution channel)

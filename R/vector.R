@@ -138,17 +138,16 @@ zu_index <- function(i) {
 }
 
 zu_subset <- function(x, i, ...) {
-  if (!missing(i)) {
-    i <- zu_index(i)
-  }
-  code <- zu_code(x)
-  s <- zu_unclass(x)
-  if (missing(i)) {
-    return(x)
-  }
+  # the dimension check first: x[, j] has a missing i too (#192)
   if (...length() > 0L) {
     zu_abort("zuint vectors have one dimension.", "type", call = sys.call())
   }
+  if (missing(i)) {
+    return(x)
+  }
+  i <- zu_index(i)
+  code <- zu_code(x)
+  s <- zu_unclass(x)
   zu_new(zu_fill_na(s[i], code, zu_out_of_range(x, i)), code)
 }
 
