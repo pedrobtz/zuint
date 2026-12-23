@@ -37,7 +37,11 @@ step 100, rchk, LTO, analyzers, CRAN's special checks); `oracle`
 `alloc-failure` 51176619572; `fuzz` 51176588988; `fixed.yaml` 51176588953;
 `coverage` 51176585831. `mutation` 51176628239 ran no mutant: the
 driver's warm-up run timed out at the 5000 ms mutant timeout, and the job
-was green; the timeout is 30000 since.
+was green. At 30000, run 51191313487 (2026-12-22) killed 439 of 621
+mutants (70%): `zu_parse.c` 50 of 53, `zu_metadata.c` 145 of 201,
+`zu_fixed.c` 244 of 367; the survivors are in its `mutation` artifact
+(#215). The valgrind job's timeout is 120 minutes since its run on
+d79baad passed the default 60.
 
 ## Boundaries
 
