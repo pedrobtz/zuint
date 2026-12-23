@@ -133,6 +133,26 @@ raw bits. zuint vectors do not form matrices, and the functions that
 dispatch refuse them with a <code>zuint_unsupported_error</code>: <code>%*%</code>,
 <code><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">base::crossprod()</a></code> and <code><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">base::tcrossprod()</a></code> (the last two from R 4.4.0),
 <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code>, <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>, <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code>, <code><a href="https://rdrr.io/r/base/aperm.html" class="external-link">aperm()</a></code> and <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>.</p></li>
+<li><p>A data frame with a zuint column, which none of those methods reach:
+<code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code>, <code><a href="https://rdrr.io/r/base/data.matrix.html" class="external-link">data.matrix()</a></code>, <code><a href="https://rdrr.io/r/base/t.html" class="external-link">t()</a></code>, <code><a href="https://rdrr.io/r/base/apply.html" class="external-link">base::apply()</a></code> over rows,
+<code><a href="https://rdrr.io/r/base/colSums.html" class="external-link">base::rowSums()</a></code>, <code><a href="https://rdrr.io/r/base/colSums.html" class="external-link">base::colSums()</a></code>, <code><a href="https://rdrr.io/r/base/colSums.html" class="external-link">base::rowMeans()</a></code> and
+<code><a href="https://rdrr.io/r/base/colSums.html" class="external-link">base::colMeans()</a></code> return the raw bits with no condition (#197).</p></li>
+<li><p><code><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique()</a></code>, <code><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated()</a></code> and <code><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">anyDuplicated()</a></code> of a data frame with
+more than one column, and of a list, compare the payloads: rows that
+differ only in a negative <code>int64</code> value are merged, so
+<code>unique(data.frame(k = int64(c(-1, -2)), g = "a"))</code> has one row. Use
+<code><a href="https://vctrs.r-lib.org/reference/vec_unique.html" class="external-link">vctrs::vec_unique()</a></code> or <code><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">dplyr::distinct()</a></code>, which are right.</p></li>
+<li><p>Functions that are not generic, or dispatch on another argument, and
+compute on the payload: <code><a href="https://rdrr.io/r/base/Trig.html" class="external-link">atan2()</a></code>, <code><a href="https://rdrr.io/r/base/Special.html" class="external-link">choose()</a></code>, <code><a href="https://rdrr.io/r/base/Special.html" class="external-link">beta()</a></code>, <code><a href="https://rdrr.io/r/base/Bessel.html" class="external-link">besselJ()</a></code>
+and their kin, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax()</a></code> and <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin()</a></code> with a base number first,
+<code><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nchar()</a></code>, <code><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat()</a></code>, <code><a href="https://rdrr.io/r/base/bitwise.html" class="external-link">bitwAnd()</a></code> and its kin, <code><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply()</a></code>, <code><a href="https://rdrr.io/r/stats/ave.html" class="external-link">ave()</a></code>,
+<code><a href="https://rdrr.io/r/stats/fivenum.html" class="external-link">fivenum()</a></code>, <code><a href="https://rdrr.io/r/base/rle.html" class="external-link">rle()</a></code>, <code>int64(1):int64(3)</code> and <code>seq(1, int64(5))</code>. Some
+return a zuint-classed vector holding a wrong value, such as
+<code>atan2(int64(1), 1)</code>. Convert with <code><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double()</a></code> or <code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code>
+first, and use <code><a href="seq_zu.html">seq_zu()</a></code>.</p></li>
+<li><p>Control flow reads the payload too: <code>for (v in x)</code> iterates over the
+raw bits, <code>switch(int64(2), ...)</code> picks by them, and <code>if (NA_int64_)</code>
+takes the <code>else</code> branch. Loop over <code>seq_along(x)</code> and index.</p></li>
 <li><p><code><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector()</a></code> with its default mode <code>"any"</code>, which <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix()</a></code> and
 <code><a href="https://rdrr.io/r/base/array.html" class="external-link">array()</a></code> call, and with mode <code>"list"</code> returns the raw bits, as before.
 The modes that name a conversion take its method: <code>"character"</code> is
@@ -157,9 +177,19 @@ columns, and a data.table <code>by</code> groups the <code>NA</code> of a <code>
 its neighbouring value (bit64 pads <code>int64</code> in base data frames the same
 way). No zuint method is reached.</p>
 <p>These pad correctly: <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code> of data frames with a zuint first column,
-<code><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge()</a></code>, <code><a href="https://vctrs.r-lib.org/reference/vec_bind.html" class="external-link">vctrs::vec_rbind()</a></code> and <code><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">dplyr::bind_rows()</a></code>. With data.table,
-fill and join on <code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code> of the column, or convert the column
-after the operation. An <code>int64</code> column works natively in data.table.</p>
+<code><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge()</a></code>, <code><a href="https://vctrs.r-lib.org/reference/vec_bind.html" class="external-link">vctrs::vec_rbind()</a></code> and <code><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">dplyr::bind_rows()</a></code>.</p>
+<p>Beyond padding, data.table computes on the raw bits of <code>uint64</code>, <code>int128</code>,
+<code>uint128</code> and <code>decimal128</code> columns in every operation that does not call a
+zuint method, and that is most of them (#197): grouped <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min()</a></code>,
+<code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code> and <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean()</a></code> (GForce: <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code> of 2^62 and 2^62 by group is
+4616189618054758400), filters such as <code>d[u == uint64(5)]</code>, <code>%in%</code>,
+<code>merge(by =)</code> and <code>on =</code> joins, <code>.N</code> by group, <code>unique(by =)</code>,
+<code>uniqueN()</code>, <code>setorder()</code>, <code>setkey()</code>, <code>frank()</code>, <code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit()</a></code> and
+<code>fwrite()</code>, which writes the payload as a tiny double. Treat every
+data.table operation on those columns as unsupported: convert them with
+<code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code> before and back after. An <code>int64</code> column works natively
+in data.table, except that a grouped <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code> that overflows is <code>NA</code>
+without zuint's warning.</p>
     </div>
 
     <div class="section level2">

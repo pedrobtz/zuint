@@ -23,15 +23,15 @@ The name of the common type: `"int64"`, `"uint64"`, `"int128"` or
 
 ## Details
 
-|                                   |                          |
-|-----------------------------------|--------------------------|
-| x ⊕ y                             | result                   |
-| integer ⊕ int64                   | int64                    |
-| integer ⊕ uint64                  | uint64                   |
-| int64 ⊕ uint64                    | int128                   |
-| integer, int64 or uint64 ⊕ int128 | int128                   |
-| integer or uint64 ⊕ uint128       | uint128                  |
-| int64 or int128 ⊕ uint128         | no common type: an error |
+|                          |         |                          |
+|--------------------------|---------|--------------------------|
+| x                        | y       | result                   |
+| integer                  | int64   | int64                    |
+| integer                  | uint64  | uint64                   |
+| int64                    | uint64  | int128                   |
+| integer, int64 or uint64 | int128  | int128                   |
+| integer or uint64        | uint128 | uint128                  |
+| int64 or int128          | uint128 | no common type: an error |
 
 A negative integer meeting an unsigned type is out of range, and the
 operation's overflow policy decides what happens to it. A double takes

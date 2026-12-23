@@ -167,7 +167,12 @@ anything that reads one, gets them back exactly:
 
 f <- tempfile(fileext = ".arrow")
 arrow_write(df, f)
-identical(arrow_read(f), df)
+back <- arrow_read(f)
+# compare types and exact text: identical() reads two payloads that are
+# both NaN patterns as doubles, such as int64(-1) and int64(-2), as equal
+identical(lapply(back, class), lapply(df, class))
+#> [1] TRUE
+identical(lapply(back, as.character), lapply(df, as.character))
 #> [1] TRUE
 ```
 
@@ -191,6 +196,14 @@ bits as numbers. The ones you meet first:
   or `do.call(c, list)`.
 - [`ifelse()`](https://rdrr.io/r/base/ifelse.html) builds its answer
   from `yes` and `no` without their class.
+- [`as.matrix()`](https://rdrr.io/r/base/matrix.html),
+  [`rowSums()`](https://rdrr.io/r/base/colSums.html) and
+  [`unique()`](https://rdrr.io/r/base/unique.html) of a data frame,
+  data.table’s grouping, joins and `fwrite()`, and functions that are
+  not generic, such as [`atan2()`](https://rdrr.io/r/base/Trig.html) and
+  `pmax(0L, x)`, read the payload:
+  [`?zu_ifelse`](https://pedrobtz.github.io/zuint/reference/zu_ifelse.md)
+  lists them.
 
 [`zu_ifelse()`](https://pedrobtz.github.io/zuint/reference/zu_ifelse.md)
 and
@@ -206,6 +219,8 @@ zu_ifelse(x > 0L, x, int64(0))
 ```
 
 For the same reason, `serialize(ascii = TRUE)` and
-[`dput()`](https://rdrr.io/r/base/dput.html) do not keep the values of
-negative `int64` numbers or of `NA`; R’s default binary serialization
-does.
+[`dput()`](https://rdrr.io/r/base/dput.html) keep neither negative
+`int64` numbers, nor `NA`, nor large positive ones: both write the
+payload as a decimal double, so `dput(int64("9007199254740993"))` reads
+back as 9007199254740984. R’s default binary serialization keeps every
+value.

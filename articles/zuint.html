@@ -229,7 +229,12 @@ and anything that reads one, gets them back exactly:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".arrow"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://pedrobtz.github.io/zuarrow/reference/arrow_write.html" class="external-link">arrow_write</a></span><span class="op">(</span><span class="va">df</span>, <span class="va">f</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://pedrobtz.github.io/zuarrow/reference/arrow_read.html" class="external-link">arrow_read</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, <span class="va">df</span><span class="op">)</span></span>
+<span><span class="va">back</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://pedrobtz.github.io/zuarrow/reference/arrow_read.html" class="external-link">arrow_read</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span>
+<span><span class="co"># compare types and exact text: identical() reads two payloads that are</span></span>
+<span><span class="co"># both NaN patterns as doubles, such as int64(-1) and int64(-2), as equal</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">back</span>, <span class="va">class</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">df</span>, <span class="va">class</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">back</span>, <span class="va">as.character</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">df</span>, <span class="va">as.character</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p>A value equal to a type’s <code>NA</code> bit pattern, such as
 <code>UINT64_MAX</code> in a <code>UBIGINT</code> column, has no zuint
@@ -254,6 +259,12 @@ the zuint vector first.</li>
 <li>
 <code><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse()</a></code> builds its answer from <code>yes</code> and
 <code>no</code> without their class.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code>, <code><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums()</a></code> and
+<code><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique()</a></code> of a data frame, data.table’s grouping, joins and
+<code>fwrite()</code>, and functions that are not generic, such as
+<code><a href="https://rdrr.io/r/base/Trig.html" class="external-link">atan2()</a></code> and <code>pmax(0L, x)</code>, read the payload:
+<code><a href="../reference/zu_ifelse.html">?zu_ifelse</a></code> lists them.</li>
 </ul>
 <p><code><a href="../reference/zu_ifelse.html">zu_ifelse()</a></code> and <code><a href="../reference/zu_ifelse.html">zu_vapply()</a></code> keep the
 type:</p>
@@ -263,9 +274,11 @@ type:</p>
 <span><span class="co">#&gt; &lt;int64[2]&gt;</span></span>
 <span><span class="co">#&gt; [1] 0 5</span></span></code></pre></div>
 <p>For the same reason, <code>serialize(ascii = TRUE)</code> and
-<code><a href="https://rdrr.io/r/base/dput.html" class="external-link">dput()</a></code> do not keep the values of negative
-<code>int64</code> numbers or of <code>NA</code>; R’s default binary
-serialization does.</p>
+<code><a href="https://rdrr.io/r/base/dput.html" class="external-link">dput()</a></code> keep neither negative <code>int64</code> numbers,
+nor <code>NA</code>, nor large positive ones: both write the payload as
+a decimal double, so <code>dput(int64("9007199254740993"))</code> reads
+back as 9007199254740984. R’s default binary serialization keeps every
+value.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

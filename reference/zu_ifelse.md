@@ -140,6 +140,53 @@ their class, so the answer is wrong, often with no warning. For
   [`aperm()`](https://rdrr.io/r/base/aperm.html) and
   [`scale()`](https://rdrr.io/r/base/scale.html).
 
+- A data frame with a zuint column, which none of those methods reach:
+  [`as.matrix()`](https://rdrr.io/r/base/matrix.html),
+  [`data.matrix()`](https://rdrr.io/r/base/data.matrix.html),
+  [`t()`](https://rdrr.io/r/base/t.html),
+  [`base::apply()`](https://rdrr.io/r/base/apply.html) over rows,
+  [`base::rowSums()`](https://rdrr.io/r/base/colSums.html),
+  [`base::colSums()`](https://rdrr.io/r/base/colSums.html),
+  [`base::rowMeans()`](https://rdrr.io/r/base/colSums.html) and
+  [`base::colMeans()`](https://rdrr.io/r/base/colSums.html) return the
+  raw bits with no condition (#197).
+
+- [`unique()`](https://rdrr.io/r/base/unique.html),
+  [`duplicated()`](https://rdrr.io/r/base/duplicated.html) and
+  [`anyDuplicated()`](https://rdrr.io/r/base/duplicated.html) of a data
+  frame with more than one column, and of a list, compare the payloads:
+  rows that differ only in a negative `int64` value are merged, so
+  `unique(data.frame(k = int64(c(-1, -2)), g = "a"))` has one row. Use
+  [`vctrs::vec_unique()`](https://vctrs.r-lib.org/reference/vec_unique.html)
+  or
+  [`dplyr::distinct()`](https://dplyr.tidyverse.org/reference/distinct.html),
+  which are right.
+
+- Functions that are not generic, or dispatch on another argument, and
+  compute on the payload: [`atan2()`](https://rdrr.io/r/base/Trig.html),
+  [`choose()`](https://rdrr.io/r/base/Special.html),
+  [`beta()`](https://rdrr.io/r/base/Special.html),
+  [`besselJ()`](https://rdrr.io/r/base/Bessel.html) and their kin,
+  [`pmax()`](https://rdrr.io/r/base/Extremes.html) and
+  [`pmin()`](https://rdrr.io/r/base/Extremes.html) with a base number
+  first, [`nchar()`](https://rdrr.io/r/base/nchar.html),
+  [`cat()`](https://rdrr.io/r/base/cat.html),
+  [`bitwAnd()`](https://rdrr.io/r/base/bitwise.html) and its kin,
+  [`tapply()`](https://rdrr.io/r/base/tapply.html),
+  [`ave()`](https://rdrr.io/r/stats/ave.html),
+  [`fivenum()`](https://rdrr.io/r/stats/fivenum.html),
+  [`rle()`](https://rdrr.io/r/base/rle.html), `int64(1):int64(3)` and
+  `seq(1, int64(5))`. Some return a zuint-classed vector holding a wrong
+  value, such as `atan2(int64(1), 1)`. Convert with
+  [`as.double()`](https://rdrr.io/r/base/double.html) or
+  [`as.character()`](https://rdrr.io/r/base/character.html) first, and
+  use
+  [`seq_zu()`](https://pedrobtz.github.io/zuint/reference/seq_zu.md).
+
+- Control flow reads the payload too: `for (v in x)` iterates over the
+  raw bits, `switch(int64(2), ...)` picks by them, and `if (NA_int64_)`
+  takes the `else` branch. Loop over `seq_along(x)` and index.
+
 - [`as.vector()`](https://rdrr.io/r/base/vector.html) with its default
   mode `"any"`, which [`matrix()`](https://rdrr.io/r/base/matrix.html)
   and [`array()`](https://rdrr.io/r/base/array.html) call, and with mode
@@ -181,10 +228,25 @@ data frames with a zuint first column,
 [`vctrs::vec_rbind()`](https://vctrs.r-lib.org/reference/vec_bind.html)
 and
 [`dplyr::bind_rows()`](https://dplyr.tidyverse.org/reference/bind_rows.html).
-With data.table, fill and join on
-[`as.character()`](https://rdrr.io/r/base/character.html) of the column,
-or convert the column after the operation. An `int64` column works
-natively in data.table.
+
+Beyond padding, data.table computes on the raw bits of `uint64`,
+`int128`, `uint128` and `decimal128` columns in every operation that
+does not call a zuint method, and that is most of them (#197): grouped
+[`sum()`](https://rdrr.io/r/base/sum.html),
+[`min()`](https://rdrr.io/r/base/Extremes.html),
+[`max()`](https://rdrr.io/r/base/Extremes.html) and
+[`mean()`](https://rdrr.io/r/base/mean.html) (GForce:
+[`sum()`](https://rdrr.io/r/base/sum.html) of 2^62 and 2^62 by group is
+4616189618054758400), filters such as `d[u == uint64(5)]`, `%in%`,
+`merge(by =)` and `on =` joins, `.N` by group, `unique(by =)`,
+`uniqueN()`, `setorder()`, `setkey()`, `frank()`,
+[`na.omit()`](https://rdrr.io/r/stats/na.fail.html) and `fwrite()`,
+which writes the payload as a tiny double. Treat every data.table
+operation on those columns as unsupported: convert them with
+[`as.character()`](https://rdrr.io/r/base/character.html) before and
+back after. An `int64` column works natively in data.table, except that
+a grouped [`sum()`](https://rdrr.io/r/base/sum.html) that overflows is
+`NA` without zuint's warning.
 
 ## Examples
 
